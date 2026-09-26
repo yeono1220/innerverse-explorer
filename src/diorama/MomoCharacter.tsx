@@ -260,7 +260,7 @@ export function MomoCharacter({ stage, soulColor, animated = false, breath = 1 }
 }
 
 // 두 hex 색을 t (0~1)로 섞기
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const ca = parseHex(a);
   const cb = parseHex(b);
   const r = Math.round(ca.r + (cb.r - ca.r) * t);

@@ -1,6 +1,6 @@
 // 16 · 모모 대화 (말풍선 + 실시간 감정 태깅 + 추천 답변)
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { StatusBar, AppBar, Body, IconButton } from "../ui/layout";
 import { Momo2D } from "../ui/planet";
 import { EmotionDot } from "../ui/emotion";
@@ -55,8 +55,17 @@ export default function MomoChat() {
   useEffect(() => {
     ensureFresh(); // 날짜가 바뀌었으면 턴 카운터 리셋
   }, [ensureFresh]);
+  // 행성 주민을 탭해 들어온 경우(?about=이름) — 그 사람 컨텍스트로 대화를 시작한다.
+  const [params] = useSearchParams();
+  const about = params.get("about")?.trim() || null;
   const [msgs, setMsgs] = useState<Msg[]>([
-    { id: 1, who: "momo", text: "오늘 마음은 어때? 천천히, 떠오르는 대로 들려줘 🌙" },
+    {
+      id: 1,
+      who: "momo",
+      text: about
+        ? `${about} 얘기를 해볼까? 요즘 ${about}(이)랑은 어땠어? 떠오르는 장면부터 천천히 들려줘 🌙`
+        : "오늘 마음은 어때? 천천히, 떠오르는 대로 들려줘 🌙",
+    },
   ]);
   const [input, setInput] = useState("");
   const [careOpen, setCareOpen] = useState(false);
@@ -122,13 +131,14 @@ export default function MomoChat() {
   let memory: string[] = [];
   try {
     // 서로 독립인 두 조회를 병렬로 (직렬 → 병렬)
-    const [hits, mem] = await Promise.all([ragContext(t), getMemory()]);
+    // 사람 컨텍스트로 시작한 대화는 첫 턴의 과거 일기 검색에 그 이름을 함께 건다.
+    const [hits, mem] = await Promise.all([ragContext(about && msgs.length <= 1 ? `${about} ${t}` : t), getMemory()]);
     memory = hits.map((h) => h.preview);
     const r = await momoReplyStream({
       text: t,
       context: hits.map((h) => h.snippet),
       history,
-      profile: memoryPromptBlock(mem),
+      profile: memoryPromptBlock(mem) + (about ? ` / 지금 대화 주제: 사용자의 '${about}'에 대한 이야기` : ""),
       session_id: sessionId,
     },
     (partial) => {

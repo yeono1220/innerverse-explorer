@@ -126,7 +126,7 @@ export function GlassPlanet() {
 
       {/* 인벤토리에서 구매한 아이템 (행성 반지름 1.56 기준) */}
       <PlanetItems radius={1.56} ratio={0.28} />
-      <PlanetPeople radius={1.56} ratio={0.24} />
+      <PlanetPeople radius={1.56} ratio={0.24} momoLocal={[0, 0, 1.7]} />
 
       {/* 모모 (행성 표면에 얹힘) */}
       <group position={[0, 0, 1.7]}>

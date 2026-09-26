@@ -1,9 +1,11 @@
 // 모모의 기억 — 장기기억 4계층(③사실·④성향) + 사실/관계 + 수정·삭제(잊기) (PPT 765:852)
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StatusBar, AppBar, Body } from "../ui/layout";
 import { Card, Button, CapLabel } from "../ui/primitives";
 import { getMemory, reflect, deleteFact, deleteRelation, type Memory } from "@/services/memory";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { useDiaryStore } from "@/store/diaryStore";
+import { decorateRelations } from "@/services/relationStats";
 
 function DelRow({ left, onDel }: { left: React.ReactNode; onDel: () => void }) {
   return (
@@ -32,6 +34,9 @@ function DelRow({ left, onDel }: { left: React.ReactNode; onDel: () => void }) {
 export default function Memory() {
   const [mem, setMem] = useState<Memory | null>(null);
   const [busy, setBusy] = useState(false);
+  // 행성 주민 시각 속성(언급 횟수·잠듦)은 일기 본문에서 계산 — 행성과 같은 값을 보여준다.
+  const entries = useDiaryStore((s) => s.entries);
+  const residents = useMemo(() => (mem ? decorateRelations(mem.relations, entries) : []), [mem, entries]);
 
   const load = () => {
     getMemory()
@@ -95,8 +100,8 @@ export default function Memory() {
 
         <Card>
           <div className="iv-section-h">관계</div>
-          {mem?.relations.length ? (
-            mem.relations.map((r) => (
+          {residents.length ? (
+            residents.map((r) => (
               <DelRow
                 key={r.id}
                 left={
@@ -106,6 +111,8 @@ export default function Memory() {
                       {" "}
                       · {r.relation}
                       {r.sentiment ? ` · ${r.sentiment}` : ""}
+                      {r.count > 0 ? ` · 일기 ${r.count}편` : ""}
+                      {r.sleeping ? " · 💤 잠든 주민" : ""}
                     </span>
                   </span>
                 }
@@ -118,6 +125,9 @@ export default function Memory() {
           ) : (
             <p style={{ fontSize: 12.5, color: "var(--iv-txt3)" }}>—</p>
           )}
+          <p style={{ fontSize: 11, color: "var(--iv-txt3)", lineHeight: 1.6, marginTop: 8 }}>
+            이 사람들이 행성 위 주민이에요. 일기에 자주 나올수록 크게 서 있고, 30일 넘게 언급이 없으면 잠들어요.
+          </p>
         </Card>
 
         <Button block onClick={refresh} disabled={busy || !isSupabaseConfigured}>

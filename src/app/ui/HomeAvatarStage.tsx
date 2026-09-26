@@ -163,7 +163,7 @@ function PlanetWithMomo({
       <PlanetItems radius={0.6} ratio={0.34} />
 
       {/* 일기에 등장한 사람들 — 장기기억 relations 를 행성 주민으로 */}
-      <PlanetPeople radius={0.6} ratio={0.3} onSelect={onPerson} />
+      <PlanetPeople radius={0.6} ratio={0.34} onSelect={onPerson} momoLocal={[0, 0.6, 0]} />
 
       {/* 행성 표면 위 모모 — 새 표면 (0.6) 위에 살짝 띄움 */}
       <group position={[0, 0.6, 0]}>

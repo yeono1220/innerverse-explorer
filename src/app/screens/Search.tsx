@@ -1,10 +1,11 @@
 // 21 · 검색 결과 (키워드 하이라이트 + 필터)
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { StatusBar, AppBar, Body } from "../ui/layout";
-import { Card, Chip } from "../ui/primitives";
+import { Card, Chip, Button } from "../ui/primitives";
 import { EmotionTag } from "../ui/emotion";
 import { useDiaryStore, type EmotionLabel } from "@/store/diaryStore";
+import { useRelationsStore } from "@/store/relationsStore";
 
 const FILTERS: Array<EmotionLabel | "전체"> = ["전체", "기쁨", "차분", "사랑", "슬픔", "긴장", "공허"];
 
@@ -35,6 +36,15 @@ export default function Search() {
   const [q, setQ] = useState(params.get("q") ?? "");
   const [filter, setFilter] = useState<EmotionLabel | "전체">("전체");
 
+  // 검색어가 행성 주민(장기기억 relations) 이름이면 '모모에게 이 사람 얘기하기' 진입점을 띄운다.
+  const people = useRelationsStore((s) => s.people);
+  const peopleLoaded = useRelationsStore((s) => s.loaded);
+  const loadPeople = useRelationsStore((s) => s.load);
+  useEffect(() => {
+    if (!peopleLoaded) void loadPeople();
+  }, [peopleLoaded, loadPeople]);
+  const person = useMemo(() => people.find((p) => p.name === q.trim()) ?? null, [people, q]);
+
   const results = useMemo(() => {
     if (!q.trim()) return [];
     return entries.filter((e) => {
@@ -62,6 +72,28 @@ export default function Search() {
             </Chip>
           ))}
         </div>
+
+        {person && (
+          <Card size="sm">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div style={{ fontSize: 13, color: "var(--iv-txt)", minWidth: 0 }}>
+                <b>{person.name}</b>
+                <span style={{ color: "var(--iv-txt3)" }}>
+                  {" "}
+                  · {person.relation || "행성 주민"}
+                  {person.sentiment ? ` · ${person.sentiment}` : ""}
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                style={{ whiteSpace: "nowrap", flexShrink: 0 }}
+                onClick={() => nav(`/momo/chat?about=${encodeURIComponent(person.name)}`)}
+              >
+                모모에게 얘기하기 →
+              </Button>
+            </div>
+          </Card>
+        )}
 
         {!q.trim() ? (
           <div style={{ textAlign: "center", color: "var(--iv-txt3)", padding: 30, fontSize: 12.5 }}>

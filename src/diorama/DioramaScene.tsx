@@ -1,6 +1,7 @@
 // 디오라마 메인 — 폰 프레임 + Canvas + 오버레이 합성.
 // 글래스 모모의 BgPicker / SpeechBubble / OutcomeBanner / EmotionDock 재사용.
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Scene } from "./Scene";
 import { TopBar } from "./overlay/TopBar";
 import { Toolbar } from "./overlay/Toolbar";
@@ -18,6 +19,7 @@ import "./diorama.css";
 export function DioramaScene() {
   const background = useEmotionStore(selectBackground);
   const [loaded, setLoaded] = useState(false);
+  const nav = useNavigate();
 
   useEffect(() => {
     const t = window.setTimeout(() => setLoaded(true), 600);
@@ -44,7 +46,7 @@ export function DioramaScene() {
         <div className="iv-notch" />
         <div className="iv-screen">
           <div className="iv-canvas-host">
-            <Scene />
+            <Scene onPerson={(name) => nav(`/search?q=${encodeURIComponent(name)}`)} />
           </div>
 
           <div className={`iv-loading${loaded ? " hide" : ""}`}>

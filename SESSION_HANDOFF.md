@@ -1,4 +1,4 @@
-# INNERVERSE 세션 핸드오프 (2026-09-26)
+# INNERVERSE 세션 핸드오프 (2026-09-26 · 2차)
 
 > 새 대화에서 이 파일을 먼저 읽히면 이어서 작업할 수 있다. 실행 명령은 전부 비파괴적(읽기·빌드·배포 확인)이다.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | 프론트 | Vercel `yeono1220s-projects/innerverse-explorer` | `main` push → 자동 배포. 환경변수 3개(Production): `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`(208자 — 예전에 잘려 들어간 사고 있었음) |
 | 백엔드 | Render `innerverse-explorer` (srv-dan546qjnfac73fdd65g), 무료 플랜 | **GitHub 웹훅이 안 붙어 자동 배포 안 됨** → Deploys → Manual Deploy → Deploy latest commit. 환경: `ANALYZER_BACKEND=claude`, `CLAUDE_MODEL=claude-sonnet-5`, `ANTHROPIC_API_KEY`, `ANTHROPIC_WORKSPACE_ID`(조직 키라 필요), `SUPABASE_URL`, `ALLOWED_ORIGINS`, `APP_ENV=production`, `AUTH_MODE=supabase` |
-| DB | Supabase 프로젝트 `xyypblaymphozvbrohco` (대시보드 이름 DBTest, ES256 서명) | Anonymous sign-ins ON. 마이그레이션은 `supabase/migrations/` 파일을 SQL Editor에 붙여넣어 실행(0001~0016 전부 적용됨) |
+| DB | Supabase 프로젝트 `xyypblaymphozvbrohco` (대시보드 이름 DBTest, ES256 서명) | Anonymous sign-ins ON. 마이그레이션은 `supabase/migrations/` 파일을 SQL Editor에 붙여넣어 실행(0001~0016 적용됨, **0017은 미적용** — 3절) |
 | 로컬 `.env` | 위 프로젝트를 가리킴. 옛 값은 `.env.bak-wtfj` | `VITE_API_URL`은 Render 주소 |
 | 확인 | `curl https://innerverse-explorer.onrender.com/health` → `active_analyzer: claude`, `llm_calls_today / llm_daily_cap` | Render 무료라 첫 요청 50초(콜드스타트) |
 
@@ -23,13 +23,15 @@
 - **안전·비용**: 위기 단어 프론트 즉시 감지 → 1393 카드; 하루 10턴(플러스도 동일); 서버 전역 일일 LLM 상한 3000 + uid 80/일 + IP 300/일(`llm_guard`); 초과 시 규칙 기반 폴백.
 - **공유 카드**: `src/lib/shareCard.ts` — 일기 1편 → 9:16 PNG(canvas, 비용 0). 모바일 OS 공유 시트 / PC 다운로드+링크 복사. `utm_source=share`.
 - **온보딩**: 첫 방문 3장(행성 소개 → 감정 탭하면 행성 즉시 반응 → 첫 일기/모모 CTA). `localStorage innerverse.onboarded`.
-- **행성 주민**: `src/planet-items/PlanetPeople.tsx` — `relations`(장기기억)의 사람들을 행성 위 이니셜 마커로. 탭 → `/search?q=이름`. 홈·/glass 공통.
+- **행성 주민 = 저폴리 피규어**(2차 세션, 아직 **미커밋** — 아래 "커밋 대기" 참고): `src/planet-items/PlanetPeople.tsx` — `relations`(장기기억)의 사람들을 모모와 같은 결(구 머리 + 캡슐 몸 + 점 눈)로 코드 생성해 표면에 세움. 홈 · `/glass`(디오라마 `src/diorama/Planet.tsx`) · pitch 글래스 행성 공통, 같은 자리. 시각 속성은 `src/services/relationStats.ts`가 **일기 본문에서 직접 계산**(DB 컬럼은 캐시): sentiment→몸 색(긍정 초록/중립 하늘/갈등 주황, 갈등이면 모모에게 등 돌림), 언급된 일기 수→크기 0.8~1.3배, 30일 무언급→반투명 💤, 마지막 언급 시 감정→머리 위 떠다니는 구슬, 관계 유형→장식(가족 리본/친구 캡/동료 안경/연인 하트). 상한 12명(언급 순), 이름 5자. `PEOPLE_VARIANT = "statue"` 한 줄로 석상 버전. 탭 → `/search?q=이름` → 검색 화면 "모모에게 얘기하기 →" 카드 → `/momo/chat?about=이름`(첫 인사·첫 턴 RAG·프로필에 그 사람 컨텍스트). `/memory` 관계 목록에 "일기 N편 · 💤" 표시. 단위 테스트 `relationStats.test.ts`(9개).
 - **출석 DB 연동**: `profiles.last_check_in`(0015), `saveProgress` upsert→update 버그 수정, 재하이드레이트 레이스 수정.
 - **에셋 슬롯**: `public/momo/momo.png`(3D 모모 렌더본, `/dev/momo-render`에서 재생성), `public/items/i1~i7.png` 넣으면 자동 교체.
 - **Sentry**: `VITE_SENTRY_DSN` / `SENTRY_DSN` 넣으면 켜짐(아직 DSN 없음).
 - **기타**: 파비콘(행성), Lovable 잔재 제거, 모바일 스크롤 고정, 위치·음성 UI 정직화(가짜 재생 버튼 제거).
 
 ## 3. 아직 사람이 해야 할 것
+0. **커밋 대기**: 2차 세션 변경분(행성 주민 피규어 · `0017` · `relationStats`)은 작업 트리에만 있음. `git status`로 확인 후 `git add -A && git commit` → push 하면 Vercel 자동 배포(백엔드 변경 없음 → Render 재배포 불필요). 타입체크·테스트 55개·`vite build` 통과 확인됨.
+0. **0017 실행**: `supabase/migrations/0017_relations_mentions.sql`을 SQL Editor에 붙여넣기 — `relations.mention_count/last_emotion` 캐시 컬럼 + 기존 행 백필. 안 돌려도 앱은 동작(프론트가 일기에서 계산, select 400 한 번 뒤 기본 컬럼으로 폴백)하지만, 모모 프롬프트의 `수진(친구·N회)` 표기와 백엔드 쪽 활용이 안 된다.
 1. Anthropic 콘솔 **지출 한도**(console.anthropic.com/settings/limits, 월 $90 권장)
 2. Render **유료 전환**($7) 또는 UptimeRobot로 `/health` 10분 핑 — 콜드스타트 제거
 3. Sentry 가입 → DSN 2개를 Vercel/Render 환경변수에
@@ -45,10 +47,16 @@
 5. **기능 다이어트** — 홈 카드 8→3, 안 쓰는 화면 숨기기
 6. 시드 우주 끄는 시점 결정(0012 RPC 비활성) — 그때 온보딩이 진짜 첫 경험이 됨
 
-## 5. 열린 질문: 행성 주민의 캐릭터 (사용자 질문 + 제안)
+## 5. 행성 주민의 캐릭터 — 제안대로 구현됨 (2차 세션), 감상 후 조정할 것
 **질문(고연오)**: 인물들을 행성 위에 떠다니게 할지, 석상(statue)처럼 세울지. 인물 캐릭터의 스코프도 정해야 함.
 
-**제안(Claude)**: 둘을 섞되 기본은 **표면 위 저폴리 피규어**, 상태 변화는 **떠다니는 요소**로.
+**결정(구현)**: 기본은 **표면 위 저폴리 피규어**, 떠다니는 건 머리 위 감정 구슬만. 석상은 `PlanetPeople.tsx`의 `PEOPLE_VARIANT = "statue"`(회색 돌 재질·받침대·고정 포즈·구슬 없음). 사용자가 아직 실물을 못 봤으니 다음 세션은 **`/glass`에서 한 바퀴 돌려 본 감상**부터.
+- 조정 손잡이: 홈 피규어 크기 `HomeAvatarStage` ratio 0.34, 디오라마 `diorama/Planet.tsx` ratio 0.27, 라벨 `LABEL_Y`/planeGeometry 4.4×1.1, 치수 상수(`HEAD_Y`, `BODY_R` …). 홈 200px 캔버스에선 이름이 안 읽히는 게 정상 — 탭 유도 문구가 대신한다.
+- 관계 유형은 키워드 정규식(`relationKind`) — 모델이 '지인'처럼 주면 장식 없음(의도). 별칭은 `nameVariants`가 호칭(님/씨/이/아/야)만 떼고 찾음. 그 외 별칭은 못 잡고 mention_count 최소 1로 유지.
+- 백엔드 `PROMPT_REFLECT`는 손대지 않음(관계 name/relation/sentiment만). 언급 횟수·감정은 프론트가 일기에서 계산해 DB에 캐시(`memory.ts cacheMentionStats`) → Render 재배포 불필요.
+- 후보: 주민 탭 시 모모 말풍선 한 줄("수진 얘기, 오랜만이네"), 관계 거리(친밀도)를 모모와의 거리로.
+
+**원래 제안(참고)**: 둘을 섞되 기본은 **표면 위 저폴리 피규어**, 상태 변화는 **떠다니는 요소**로.
 - **형태**: 모모와 같은 결(구 머리 + 캡슐 몸, 결정면 아님)로 코드 생성 — 에셋 0, 모모 옆에 서도 이질감 없음. 머리 위에 이름 라벨.
 - **관계 데이터 → 시각 속성**
   | 데이터 | 표현 |
@@ -65,6 +73,9 @@
 
 ## 6. 함정 · 팁
 - Windows: 소스는 CRLF 혼재. 파이썬으로 편집할 때 `\r\n`→`\n` 정규화 후 되돌리기. 콘솔 출력은 `PYTHONIOENCODING=utf-8`.
+- 300줄 넘는 파일을 bash heredoc(`cat > f <<'EOF'`)으로 쓰면 이 환경에서 셸 파싱이 깨질 수 있음(`unexpected EOF while looking for matching`) → 큰 새 파일은 Write 도구. heredoc 안의 `\`도 한 겹 벗겨질 수 있으니 경로는 `/` 로.
+- `/glass` 라우트는 `src/diorama/`(DioramaScene→Scene→Planet). `src/glass-momo/GlassPlanet.tsx`는 pitch 전용이라 두 행성에 같이 올릴 건 두 파일 다 손대야 한다.
+- 0017 미적용 DB에선 첫 `relations` select가 400 한 번 → 기본 컬럼으로 폴백(에러 아님, `memory.ts mentionColsMissing`).
 - `backend/main.py`에 `/health`가 3개 정의돼 있고 앞 2개는 `'''` 주석 블록 안(죽은 코드). 살아 있는 건 마지막 것.
 - `supabase/migrations/0013_*.sql`이 두 개(팀원 `user_items`, 내 `anon_safe_profile_trigger`) — 둘 다 적용됨, 번호만 충돌.
 - 타입체크: `npx tsc -p tsconfig.app.json --noEmit` — `AddFriend.tsx/FriendPlanet.tsx`의 `Friend.id` 에러 5개는 팀원 코드 기존 문제(빌드엔 영향 없음).
@@ -74,7 +85,7 @@
 
 ## 7. 자주 쓰는 경로
 - 앱: `src/app/screens/*`, UI: `src/app/ui/*`, 3D: `src/diorama/`, `src/glass-momo/`, `src/planet-items/`
-- 서비스: `src/services/{auth,demoSeed,diaryApi,memory,rag,profileApi,cloudSync}.ts`, API: `src/lib/api.ts`
+- 서비스: `src/services/{auth,demoSeed,diaryApi,memory,relationStats,rag,profileApi,cloudSync}.ts`, API: `src/lib/api.ts`
 - 백엔드: `backend/{main,analyzers,auth,config}.py` — 프롬프트는 `analyzers.py`의 `PROMPT_ANALYZE`, `PROMPT_MOMO_SYSTEM`
-- DB: `supabase/migrations/0001~0016`, 재실행용 `supabase/RUN_ME_*.sql`
+- DB: `supabase/migrations/0001~0017`(0017 미적용), 재실행용 `supabase/RUN_ME_*.sql`
 - 지원서류·구성도: `Documents/대학교 활동/26-1/KU 창업동아리/`
