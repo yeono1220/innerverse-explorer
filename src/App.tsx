@@ -43,6 +43,10 @@ import { AuthBootstrap } from "./app/AuthBootstrap";
 import { lazy, Suspense } from "react";
 // 개발 전용 렌더 도구 (프로덕션 번들 제외)
 const MomoRender = import.meta.env.DEV ? lazy(() => import("./dev/MomoRender")) : null;
+// 일기 → 3D 표본 실험실 (서버 없이 동작, 메뉴에는 노출하지 않음)
+const SpecimenLab = lazy(() => import("./specimen/SpecimenLab"));
+// 모모가 돌아다니는 떠 있는 섬 (행성 대안 시안)
+const IslandPage = lazy(() => import("./island/IslandPage"));
 
 const queryClient = new QueryClient();
 
@@ -120,6 +124,22 @@ const App = () => (
               }
             />
           )}
+          <Route
+            path="/island"
+            element={
+              <Suspense fallback={null}>
+                <IslandPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/lab"
+            element={
+              <Suspense fallback={null}>
+                <SpecimenLab />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

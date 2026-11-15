@@ -1,12 +1,19 @@
-// 일기 한 개당 행성 위에 구조물 한 개. 감정에 따라 종류가 다름.
+// 일기 한 개당 행성 위에 구조물 한 개.
 // 위치는 일기 id 해시 기반 deterministic — 같은 일기는 항상 같은 자리.
+// 표현 방식은 constants.ts 의 STRUCTURE_STYLE (표본 / 고정 7종) — 홈 행성도 같은 값을 본다.
 import { useMemo } from "react";
 import * as THREE from "three";
 import { useDiaryStore } from "@/store/diaryStore";
+import { PlanetSpecimens } from "@/specimen/PlanetSpecimens";
 import { placeStructures, type PlacedStructure } from "./utils";
-import { PLANET_RADIUS } from "./constants";
+import { PLANET_RADIUS, STRUCTURE_STYLE } from "./constants";
 
 export function Structures() {
+  if (STRUCTURE_STYLE === "specimen") return <PlanetSpecimens radius={PLANET_RADIUS} scale={0.42} />;
+  return <ClassicStructures />;
+}
+
+function ClassicStructures() {
   const entries = useDiaryStore((s) => s.entries);
   const placed = useMemo(() => placeStructures(entries), [entries]);
   return (

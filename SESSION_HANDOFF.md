@@ -1,6 +1,53 @@
-# INNERVERSE 세션 핸드오프 (2026-09-26 · 2차)
+# INNERVERSE 세션 핸드오프 (2026-11-10 · 3차)
 
 > 새 대화에서 이 파일을 먼저 읽히면 이어서 작업할 수 있다. 실행 명령은 전부 비파괴적(읽기·빌드·배포 확인)이다.
+
+## ★ 지금 상태 (2026-11-10 · 3차) — 여기부터 읽기
+
+**한 줄**: 3D 핵심 사이클에 집중하는 중. 일기 내용으로 3D 모형을 절차적으로 조립하는 **표본 생성기**와, 행성 대안인 **모모의 섬(/island)** 시안을 만들었다. **전부 커밋 안 됨** (작업 트리에만 있음). DB(Supabase)는 꺼져 있다.
+
+### A. 이번 세션에 만든 것 (커밋 안 됨)
+| 것 | 어디 | 상태 |
+|---|---|---|
+| 일기 → 3D 표본 생성기 (서버·AI 호출 0) | `src/specimen/` | 홈·/glass 행성 구조물로 적용. 형태 7계열 × 치수 8개 × 소품 34종. 설명은 `HANDOFF_3D_CORE.md` 8절 |
+| 표본 실험실 | `/lab` (`src/specimen/SpecimenLab.tsx`) | 일기 입력 → 즉시 모형, 진열장, 다른 버전, PNG·GLB 저장. 메뉴 미노출 |
+| 모모의 섬 (행성 대안 시안) | `/island` (`src/island/`) | 기록할수록 넓어지는 떠 있는 섬 + 돌아다니는 모모. 9절 |
+| 규칙 기반 감정 분석 개선 | `src/lib/diaryAnalyze.ts` | 과거형 인식, '전화가·영화가→분노' 같은 오분류 제거. **DB·백엔드가 꺼진 지금 실제 앱이 이 분석기를 씀** |
+| 위기 대응 공용화 + 109 통일 | `src/lib/crisis.ts`, `CareSheet.tsx`, `MomoChat.tsx` | 1393 → 109, 감지 표현 확대 |
+| 친구 행성에 내 일기·아이템·주민이 뜨던 문제 | `HomeAvatarStage.tsx` `showMine`, `FriendPlanet.tsx` | 수정 |
+| 구형 Safari 대응 | `src/lib/canvas.ts` | lookbehind 정규식 제거, `ctx.roundRect` 대체 |
+| Supabase 새 프로젝트 준비물 | `SUPABASE_NEW_PROJECT.md`, `supabase/RUN_ALL_new_project.sql`, `.github/workflows/supabase-keepalive.yml` | 사용자가 프로젝트 생성 후 URL·anon 키를 주면 연결 |
+
+검증: 테스트 88개 통과, 타입 검사(기존 Friend.id 5개 제외)·린트·`vite build` 통과, 빌드 결과물에 lookbehind·roundRect 없음. 브라우저로 /lab·/island·/glass·홈 확인(DB가 꺼져 예시 일기를 주입해서 봄). 별도 에이전트 코드 검토 → 확실한 버그 7건 전부 반영(3D 문서 10절).
+
+### B. 커밋·푸시하면 생기는 일
+- `main` 푸시 = **Vercel 프로덕션 자동 배포**. 홈·/glass 행성 구조물이 새 표본으로 바뀌고, /lab·/island 주소가 공개된다(메뉴엔 없음). 백엔드 변경은 없어서 Render 재배포 불필요.
+- 원격보다 앞선 커밋 1개(`8b0c42b`, 행성 주민 피규어)도 아직 안 올라갔다.
+- 행성 구조물을 예전 고정 7종으로 되돌리려면 `src/diorama/constants.ts` 의 `STRUCTURE_STYLE = "classic"`.
+
+### C. 막힌 것 · 사람이 할 것
+1. **Supabase 꺼짐** — 친구 계정 프로젝트 `xyypblaymphozvbrohco` 가 2026-11-05부터 DNS 소실(무료 플랜 일시정지 추정). 사용자가 **자기 계정으로 새로 만들기로 함** → `SUPABASE_NEW_PROJECT.md` 1절대로 생성 후 **Project URL + anon(publishable) 키**를 받으면: 로컬 `.env`, Vercel 환경변수 2개, Render `SUPABASE_URL` 교체 + GitHub Secrets 2개(keepalive). 옛 실사용자 데이터는 못 옮김.
+2. **행성 vs 섬 결정** — 사용자가 "섬이 나은 것 같다"고 해서 /island 시안을 만듦. 교체하기로 하면 3D 문서 9절 "섬으로 갈 때 할 일".
+3. 커밋·푸시 여부 (B 참고).
+
+### D. 다음 작업 (우선순위)
+1. Supabase 연결 (C-1) — 이게 돼야 실제 일기로 표본·섬이 채워진다.
+2. 섬 교체 여부 결정 → 교체 시 홈·/glass 를 `IslandWorld` 로, 아이템·인물 배치를 섬 좌표로.
+3. 핵심 루프 배선: 일반 일기 저장 시 행성 색·모모 성장이 안 바뀌는 문제(3D 문서 1~5절). 섬 화면은 이미 누적 기록일 성장 규칙을 씀.
+4. 결과 화면에 "오늘의 표본이 자라나는 장면" 붙이기.
+
+### E. 이번 세션 함정
+- **정규식 lookbehind `(?<!…)` 금지** — Vite 기본 대상(safari14)에서 `new RegExp()`로 바뀌어 Safari 16.4 미만에서 **앱 전체가 흰 화면**. 앞 글자 소비형 `(?:^|[^가-힣])` 사용. `ctx.roundRect` 도 Safari 16 미만에 없음 → `roundRectPath`.
+- R3F `useEffect(() => onGl(gl))` 처럼 **값을 반환하는 화살표**를 effect 에 넣으면 React 가 정리 함수로 착각해 캔버스가 죽는다(`destroy is not a function`). 블록 `{ onGl(gl); }` 로.
+- 내장 브라우저의 **배경 탭은 애니메이션이 멈춘다** — 움직임 확인은 탭을 앞으로.
+- 개발 서버·브라우저가 떠 있으면 `tsc + eslint + vitest` 를 한 번에 돌릴 때 400초를 넘길 수 있음 → 나눠서 또는 백그라운드로.
+- DB가 꺼진 동안 화면 확인: 콘솔에서 `(await import('/src/store/diaryStore.ts')).useDiaryStore.getState().setEntries(...)` 로 예시 일기 주입(예시는 `src/specimen/samples.ts`).
+
+### F. 그 밖의 진행 상황
+- 2026 전국 대학생 SW 창업아이디어톤 원페이퍼: `Documents/Documents/대학교 활동/SW창업아이디어톤_2026/` (개인 참가, 11/5 마감 — 제출은 사용자가 직접).
+- 인스타 바이럴·앱 간소화 방향, Supabase 상태 등은 Claude 메모리에도 있음.
+
+---
 
 ## 0. 한 줄 상태
 웹앱은 **innerverse-explorer.vercel.app** 에서 로그인 없이 체험 가능(익명 세션 + 시드 우주). 프론트 Vercel(자동 배포) · AI 백엔드 Render(**수동 배포**) · DB Supabase `xyypblaymphozvbrohco`. 원티드 AI 챔피언십 투표 진행 중, 모두의 창업 2차 결과 대기, KU 창업동아리 2학기 지원서 초안 완료.

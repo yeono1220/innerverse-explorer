@@ -16,6 +16,7 @@ import { useDiaryStore, EMOTION_COLORS, type EmotionLabel } from "@/store/diaryS
 import { sharedRefs } from "@/glass-momo/sharedRefs";
 import { mix } from "@/diorama/MomoCharacter";
 import { placementToVec3 } from "./placement";
+import { roundRectPath } from "@/lib/canvas";
 import { decorateRelations, sizeFactor, MAX_RESIDENTS, type Resident, type RelationKind } from "@/services/relationStats";
 
 export type PeopleVariant = "figure" | "statue";
@@ -87,8 +88,7 @@ function labelTexture(name: string, sleeping: boolean): THREE.Texture | null {
   ctx.textBaseline = "middle";
   const tw = Math.min(W - 8, ctx.measureText(label).width + 40);
   ctx.fillStyle = sleeping ? "rgba(12,10,22,0.55)" : "rgba(12,10,22,0.82)";
-  ctx.beginPath();
-  ctx.roundRect(W / 2 - tw / 2, 6, tw, H - 12, (H - 12) / 2);
+  roundRectPath(ctx, W / 2 - tw / 2, 6, tw, H - 12, (H - 12) / 2); // ctx.roundRect 는 Safari 16 미만에 없음
   ctx.fill();
   ctx.fillStyle = sleeping ? "rgba(255,255,255,0.75)" : "#ffffff";
   ctx.fillText(label, W / 2, H / 2 + 1);

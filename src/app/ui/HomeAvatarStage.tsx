@@ -9,6 +9,8 @@ import { useEmotionStore, BRANCH } from "@/store/emotionStore";
 import { useUserStore, PLANET_COLORS, type PlanetColor } from "@/store/userStore";
 import { PlanetItems } from "@/planet-items/PlanetItems";
 import { PlanetPeople } from "@/planet-items/PlanetPeople";
+import { PlanetSpecimens } from "@/specimen/PlanetSpecimens";
+import { STRUCTURE_STYLE } from "@/diorama/constants";
 
 interface Props {
   size?: number;
@@ -19,9 +21,11 @@ interface Props {
   rotating?: boolean;
   /** 행성 위 사람(주민)을 탭했을 때. 지정하면 그 클릭은 onClick(행성 전체)으로 전파되지 않는다. */
   onPerson?: (name: string) => void;
+  /** 내 일기 표본·아이템·주민을 올릴지 (친구 행성처럼 남의 행성을 그릴 때는 false) */
+  showMine?: boolean;
 }
 
-export function HomeAvatarStage({ size = 200, onClick, color, rotating, onPerson }: Props) {
+export function HomeAvatarStage({ size = 200, onClick, color, rotating, onPerson, showMine = true }: Props) {
   // R3F 의 mesh onClick 은 캔버스 DOM click 에서 먼저 실행되고 그 뒤 <button> 으로 버블링된다.
   // 사람을 탭했을 땐 행성 전체 onClick(→ /glass)이 따라오지 않도록 한 번 삼킨다.
   const swallowNext = useRef(false);
@@ -106,6 +110,7 @@ export function HomeAvatarStage({ size = 200, onClick, color, rotating, onPerson
           stage={stage}
           rotating={!!rotating}
           onPerson={onPerson ? handlePerson : undefined}
+          showMine={showMine}
         />
       </Canvas>
     </button>
@@ -119,6 +124,7 @@ function PlanetWithMomo({
   stage,
   rotating,
   onPerson,
+  showMine,
 }: {
   geo: THREE.IcosahedronGeometry;
   tone: (typeof PLANET_COLORS)[PlanetColor];
@@ -126,6 +132,7 @@ function PlanetWithMomo({
   stage: ReturnType<typeof useCurrentStage>;
   rotating: boolean;
   onPerson?: (name: string) => void;
+  showMine: boolean;
 }) {
   // 행성 + 모모를 하나의 group으로 묶어 같이 회전 (있다면)
   const grpRef = useGroupRotation(rotating ? 0.35 : 0);
@@ -160,10 +167,13 @@ function PlanetWithMomo({
       </mesh>
 
       {/* 인벤토리에서 구매한 아이템 — /glass 행성과 같은 자리에 놓인다 */}
-      <PlanetItems radius={0.6} ratio={0.34} />
+      {showMine && <PlanetItems radius={0.6} ratio={0.34} />}
+
+      {/* 일기 한 편당 3D 표본 하나 — /glass 행성과 같은 자리·같은 모양 (북극의 모모 자리는 비움) */}
+      {showMine && STRUCTURE_STYLE === "specimen" && <PlanetSpecimens radius={0.6} scale={0.165} max={40} avoidNorthPole />}
 
       {/* 일기에 등장한 사람들 — 장기기억 relations 를 행성 주민으로 */}
-      <PlanetPeople radius={0.6} ratio={0.34} onSelect={onPerson} momoLocal={[0, 0.6, 0]} />
+      {showMine && <PlanetPeople radius={0.6} ratio={0.34} onSelect={onPerson} momoLocal={[0, 0.6, 0]} />}
 
       {/* 행성 표면 위 모모 — 새 표면 (0.6) 위에 살짝 띄움 */}
       <group position={[0, 0.6, 0]}>

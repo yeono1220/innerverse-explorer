@@ -90,7 +90,7 @@ export default function FriendPlanet() {
               justifyContent: "center",
             }}
           >
-            <HomeAvatarStage color={friend.planetColor} size={188} rotating />
+            <HomeAvatarStage color={friend.planetColor} size={188} rotating showMine={false} />
             <div
               style={{
                 position: "absolute",

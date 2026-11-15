@@ -14,6 +14,7 @@ import { useUsageStore } from "@/store/usageStore";
 import { useUserStore } from "@/store/userStore";
 import { PlanNotice } from "../ui/PlanNotice";
 import { isUnlimited, limitsFor } from "@/lib/plan";
+import { CRISIS_RE } from "@/lib/crisis";
 
 interface Msg {
   id: number;
@@ -25,11 +26,9 @@ interface Msg {
 
 const SUGGESTIONS = ["조금 무기력해", "오늘 좀 신났어", "긴장돼서 잠이 안 와", "그냥 평범한 하루였어"];
 
-// 위기 신호 — 백엔드(_CRISIS_TERMS)와 같은 단어. 네트워크·콜드스타트와 무관하게
-// 프론트에서도 즉시 잡아 상담 카드를 띄운다(안전장치는 서버 응답에 의존하면 안 됨).
-const CRISIS_RE = /자해|자살|죽고\s*싶|죽고|사라지고\s*싶|없어지고\s*싶|끝내고\s*싶|살기\s*싫/;
+// 위기 신호 규칙은 src/lib/crisis.ts 한 곳에서 관리한다(표본 실험실과 공유).
 const CRISIS_FALLBACK =
-  "지금 이렇게 말해줘서 고마워. 많이 힘들었구나. 혼자 견디지 않아도 돼 — 지금 바로 자살예방상담전화 1393(24시간, 무료)에 연결할 수 있어. 내가 여기 같이 있을게.";
+  "지금 이렇게 말해줘서 고마워. 많이 힘들었구나. 혼자 견디지 않아도 돼 — 지금 바로 자살예방상담전화 109(24시간, 무료)에 연결할 수 있어. 내가 여기 같이 있을게.";
 
 const REPLIES: Array<{ keys: RegExp; reply: string; emo: EmotionLabel }> = [
   { keys: /무기력|공허|텅|허무/, reply: "텅 빈 느낌이 들었구나. 그런 날엔 무언가 안 해도 괜찮아.", emo: "공허" },

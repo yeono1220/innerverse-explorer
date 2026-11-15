@@ -48,3 +48,10 @@ export function emotionLabelToKey(label: string): Emo7 {
 }
 
 export const PLANET_RADIUS = 1.6;
+
+/**
+ * 행성 위 일기 구조물 표현 (홈 행성·/glass 공통)
+ *   "specimen" — 일기의 감정 비율·문장 속 단어로 매번 다르게 조립되는 3D 표본 (src/specimen)
+ *   "classic"  — 대표 감정별 고정 모양 7종 (/glass 만, 되돌리기용)
+ */
+export const STRUCTURE_STYLE: "specimen" | "classic" = "specimen";

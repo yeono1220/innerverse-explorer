@@ -94,7 +94,7 @@ export function CareSheet({ open, onClose }: { open: boolean; onClose: () => voi
         )}
 
         <a
-          href="tel:1393"
+          href="tel:109"
           style={{
             display: "block",
             marginTop: 14,
@@ -108,7 +108,7 @@ export function CareSheet({ open, onClose }: { open: boolean; onClose: () => voi
             textDecoration: "none",
           }}
         >
-          지금 많이 힘들다면 — 1393 (자살예방상담)
+          지금 많이 힘들다면 — 109 (자살예방상담, 24시간)
         </a>
 
         <Button variant="ghost" block onClick={onClose} style={{ marginTop: 10 }}>
