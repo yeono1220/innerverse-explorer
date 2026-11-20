@@ -15,9 +15,24 @@ import { START_LEVEL } from "@/lib/level";
 import { clearLocalUserData, getLastUid, setLastUid } from "@/store/session";
 import type { User } from "@supabase/supabase-js";
 
+/** 계정·서버 없이 혼자 도는 페이지 — 처음 이 주소로 들어오면 익명 로그인도 걸지 않는다
+ *  (관계 마을: 대화는 기기 밖으로 안 나가고, 바이럴 방문자마다 익명 계정이 쌓이지 않게) */
+const STANDALONE = ["/village"];
+
+/** 라우터처럼 %인코딩을 풀어서 본다 (/vill%61ge 로도 마을이 열리므로) */
+function decodedPath(): string {
+  try {
+    return decodeURIComponent(window.location.pathname);
+  } catch {
+    return window.location.pathname;
+  }
+}
+
 export function AuthBootstrap() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
+    const path = decodedPath();
+    if (STANDALONE.some((p) => path.startsWith(p))) return;
     let active = true;
     let unsubProgress: (() => void) | null = null;
     let unsubCloud: (() => void) | null = null;

@@ -40,6 +40,7 @@ import AvatarJourney from "./app/screens/AvatarJourney";
 import { DioramaScene } from "./diorama/DioramaScene";
 import Landing from "./pages/Landing";
 import { AuthBootstrap } from "./app/AuthBootstrap";
+import { VillageBoundary } from "./village/VillageBoundary";
 import { lazy, Suspense } from "react";
 // 개발 전용 렌더 도구 (프로덕션 번들 제외)
 const MomoRender = import.meta.env.DEV ? lazy(() => import("./dev/MomoRender")) : null;
@@ -47,6 +48,10 @@ const MomoRender = import.meta.env.DEV ? lazy(() => import("./dev/MomoRender")) 
 const SpecimenLab = lazy(() => import("./specimen/SpecimenLab"));
 // 모모가 돌아다니는 떠 있는 섬 (행성 대안 시안)
 const IslandPage = lazy(() => import("./island/IslandPage"));
+// 카톡 대화 → 관계 마을 (서버 없이 브라우저 안에서 분석)
+const VillagePage = lazy(() => import("./village/VillagePage"));
+// 개발 전용: 관계 마을 인스타 광고 시안 프레임 (프로덕션 번들 제외)
+const VillageAd = import.meta.env.DEV ? lazy(() => import("./village/VillageAd")) : null;
 
 const queryClient = new QueryClient();
 
@@ -57,6 +62,8 @@ const App = () => (
       <Sonner />
       <AuthBootstrap />
       <BrowserRouter>
+        {/* 관계 마을 CSP 는 문서에 붙는다 — 앱 안에서 마을 경계를 넘으면 새로 불러온다 */}
+        <VillageBoundary />
         <Routes>
           {/* 폰 프레임 셸 (대부분의 화면) */}
           <Route element={<AppShell />}>
@@ -140,6 +147,27 @@ const App = () => (
               </Suspense>
             }
           />
+          {/* caseSensitive: Vercel 은 CSP 규칙을 대소문자 구분해 맞춘다 → /Village 로는 마을을 띄우지 않는다(CSP 없이 열리지 않게) */}
+          <Route
+            path="/village"
+            caseSensitive
+            element={
+              <Suspense fallback={null}>
+                <VillagePage />
+              </Suspense>
+            }
+          />
+          {VillageAd && (
+            <Route
+              path="/village/ad"
+              caseSensitive
+              element={
+                <Suspense fallback={null}>
+                  <VillageAd />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

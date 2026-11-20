@@ -1,6 +1,6 @@
 // 표본 여러 곳에서 같이 쓰는 작은 부품(하트·톱니바퀴·잎)과 색 묶음(Pal).
 import * as THREE from "three";
-import { EMOTION_COLORS } from "@/store/diaryStore";
+import { EMOTION_COLORS } from "@/lib/emotionColors";
 import { LABEL_OF, type Emo7 } from "@/glass-momo/constants";
 import { Assembler, G, col, mix, shade, type V3 } from "./assembler";
 import type { SpecimenRecipe } from "./types";

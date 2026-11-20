@@ -4,18 +4,10 @@
 import { create } from "zustand";
 import { useAppStore } from "./appStore";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import type { EmotionLabel } from "@/lib/emotionColors";
 
-export type EmotionLabel = "기쁨" | "차분" | "사랑" | "슬픔" | "분노" | "긴장" | "공허";
-
-export const EMOTION_COLORS: Record<EmotionLabel, string> = {
-  기쁨: "#e8c45f",
-  차분: "#5fc88a",
-  사랑: "#e87fb8",
-  슬픔: "#6f9ae8",
-  분노: "#e8744e",
-  긴장: "#d99a4e",
-  공허: "#8a82a0",
-};
+// 감정 이름·색은 의존성 없는 lib/emotionColors.ts 에 있다(마을 사이트 번들이 이 저장소·Supabase 를 끌고 오지 않게). 예전 import 경로도 그대로 쓰게 다시 내보낸다.
+export { EMOTION_COLORS, type EmotionLabel } from "@/lib/emotionColors";
 
 export interface DiaryEntry {
   id: string;

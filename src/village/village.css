@@ -1,0 +1,22 @@
+/* 관계 마을 사이트(village.html) 전용. 일기 앱의 index.css(Google Fonts·테마)는 쓰지 않는다.
+   글꼴은 시스템 글꼴(아이폰 Apple SD Gothic Neo · 안드로이드 Noto/삼성 · 윈도우 맑은 고딕)만 쓴다 — 외부 요청 0.
+   웹 글꼴을 글자 묶음별로 받으면(dynamic subset) 친구 이름·실제 대사에 든 글자에 따라 받는 파일이 달라져
+   글꼴 서버가 '어떤 글자 범위가 나왔는지'를 볼 수 있다. 웹 글꼴을 다시 넣으려면 우리 사이트에 전체 파일로 올린다(2026-11-17 검토).
+   외부 주소를 넣으면 vercel.json 의 CSP 도 고쳐야 한다(테스트가 '외부 주소 0' 을 검사). */
+
+/* 브라우저 기본 스타일 초기화 — 일기 앱 안에서 그리던 모습(Tailwind preflight)과 같게 */
+@tailwind base;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: #0d0b1c;
+  color: #f4f1ff;
+  font-family: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}

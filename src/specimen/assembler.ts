@@ -4,45 +4,13 @@
 // 정점 색 + flatShading 으로 앱의 로우폴리 결을 유지한다. React·DOM 의존 없음(테스트 가능).
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Rng } from "./rng";
+
+// 결정적 난수(같은 seed → 같은 모양)는 three 없이 rng.ts 에 있다 — 예전 import 경로도 그대로 쓰게 다시 내보낸다
+export { hashString, makeRng, type Rng } from "./rng";
 
 export type V3 = readonly [number, number, number];
 export type Scale = number | V3;
-
-// ───────── 결정적 난수 (같은 seed → 같은 모양) ─────────
-export interface Rng {
-  next(): number;
-  range(a: number, b: number): number;
-  int(a: number, b: number): number;
-  pick<T>(arr: readonly T[]): T;
-  chance(p: number): boolean;
-}
-
-export function makeRng(seed: number): Rng {
-  let s = seed >>> 0 || 0x9e3779b9;
-  const next = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return {
-    next,
-    range: (a, b) => a + (b - a) * next(),
-    int: (a, b) => Math.floor(a + (b - a + 1) * next()),
-    pick: (arr) => arr[Math.floor(next() * arr.length) % arr.length],
-    chance: (p) => next() < p,
-  };
-}
-
-/** 문자열 → 32비트 해시 (FNV-1a) */
-export function hashString(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
 // ───────── 기본 도형 (로우폴리 기본값) ─────────
 export const G = {

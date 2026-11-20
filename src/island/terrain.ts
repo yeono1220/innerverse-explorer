@@ -84,8 +84,11 @@ function observatory(a: Assembler): void {
 /**
  * 반지름 R 짜리 섬. plots 는 표본 자리(감정색 흙 조각이 깔리고 그 위엔 풀을 심지 않는다).
  */
-export function buildIsland(R: number, seed: number, plots: PlotPaint[]): BuiltParts {
-  const a = new Assembler(makeRng(seed));
+/**
+ * 떠 있는 섬 밑바탕 (잔디 윗면 y=0 → 흙 띠 → 바위 밑동 + 종유석). 관계 마을도 같은 섬 위에 짓는다.
+ * 반환값은 가장자리 굴곡(ph, amp) — 장식을 섬 안쪽에 두려면 edgeFactor 에 같이 넘긴다.
+ */
+export function islandBase(a: Assembler, R: number): { ph: readonly [number, number, number]; amp: number } {
   const r = a.rng;
   const ph = [r.next() * 6.28, r.next() * 6.28, r.next() * 6.28] as const;
   const AMP = 0.06;
@@ -106,6 +109,13 @@ export function buildIsland(R: number, seed: number, plots: PlotPaint[]): BuiltP
     const h = r.range(0.25, 0.65);
     a.add(G.cone(r.range(0.06, 0.15), h, 5), shade(col(ROCK), r.range(-0.06, 0.02)), [Math.cos(t) * rr, -0.55 - h / 2 - r.range(0, 0.3), Math.sin(t) * rr], [Math.PI, r.next() * 6, 0]);
   }
+  return { ph, amp: AMP };
+}
+
+export function buildIsland(R: number, seed: number, plots: PlotPaint[]): BuiltParts {
+  const a = new Assembler(makeRng(seed));
+  const r = a.rng;
+  const { ph, amp: AMP } = islandBase(a, R);
 
   // 일기 자리마다 감정색 흙 조각
   const grass = col(GRASS);

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>우리 단톡방 마을 · 카톡 대화로 짓는 3D 마을</title>
+    <meta name="description" content="카톡 대화를 올리면 친한 사이일수록 가까이 사는 3D 마을이 생겨요. 친구들은 저마다 새 생명체가 되고, 대화는 폰 밖으로 나가지 않아요." />
+    <meta name="theme-color" content="#0d0b1c" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- 링크 미리보기(카톡·인스타·페북). og:url 은 일부러 안 둔다: 공유 링크의 # 뒤(마을 데이터)가 미리보기 클릭에서 떨어지지 않게.
+         __SITE_URL__ 은 빌드 때 사이트 주소로 바뀐다(vite.config.ts villageSite). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="INNERVERSE 관계 마을" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="우리 단톡방이 마을이 됐어 · 너는 무슨 생명체?" />
+    <meta property="og:description" content="카톡 대화만 올리면 친할수록 가까이 사는 3D 마을이 생겨요. 대화는 폰 밖으로 안 나가요." />
+    <meta property="og:image" content="__SITE_URL__/og-village.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="생명체 주민들이 사는 3D 마을과 '우리 단톡방이 마을이 됐어' 문구" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="우리 단톡방이 마을이 됐어 · 너는 무슨 생명체?" />
+    <meta name="twitter:description" content="카톡 대화만 올리면 친할수록 가까이 사는 3D 마을이 생겨요. 대화는 폰 밖으로 안 나가요." />
+    <meta name="twitter:image" content="__SITE_URL__/og-village.jpg" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <noscript>자바스크립트를 켜야 마을을 지을 수 있어요.</noscript>
+    <script type="module" src="/src/village/main.tsx"></script>
+  </body>
+</html>
