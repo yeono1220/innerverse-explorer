@@ -4,7 +4,7 @@
 import { nameVariants, type VillageModel } from "./analyze";
 import { RELATION, SPECIES } from "./copy";
 import { PERSONA_LIMITS, PERSONA_SITUATIONS, type PersonaReply, type PersonaSituation } from "./personaShared";
-import { cleanQuote, pairKey, type QuoteBank } from "./quotes";
+import { pairKey, toneOnly, type QuoteBank } from "./quotes";
 
 export { PERSONA_COUNTS, PERSONA_SITUATIONS, PERSONA_SYSTEM, parsePersona, validatePersonaRequest, type PersonaReply, type PersonaSituation } from "./personaShared";
 
@@ -43,7 +43,9 @@ export function maskResidentNames(text: string, names: string[]): string {
 /** 보낼 내용: 주민마다 고른 실제 말 최대 20개 + 말투 카드, 관계마다 실제 주고받기 최대 2개 */
 export function personaPayload(m: VillageModel, q: QuoteBank): string {
   const names = m.residents.map((r) => r.name);
+  // 욕·거친 막말·선정적·민감한 말은 보내지 않는다 — 말투만 배우게
   const fit = (t: string) => {
+    if (!toneOnly(t)) return null;
     const masked = maskResidentNames(t, names);
     return masked.length <= PERSONA_LIMITS.sampleLen ? masked : null;
   };
@@ -114,7 +116,7 @@ export interface PersonaBank {
 /** 받은 대사 → 마을 대사. 화면에 띄우는 말이니 실제 대사와 같은 가드레일을 한 번 더 거친다 */
 export function toPersonaBank(reply: PersonaReply, m: VillageModel, meta: { model: string; usage: { input: number; output: number } }): PersonaBank {
   const guard = (t: string) => {
-    const c = cleanQuote(t, 40);
+    const c = toneOnly(t);
     return c && !/^\{주민\d{1,2}\}$/.test(c) ? c : null;
   };
   const lines = m.residents.map((_, i) => {

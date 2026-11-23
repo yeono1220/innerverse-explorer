@@ -583,6 +583,13 @@ describe("실제로 한 말 인용 (가드레일)", () => {
     expect(cleanQuote("15000원이면 싸다")).toBe("15000원이면 싸다");
   });
 
+  it("말투 복제용(toneOnly): 욕·거친 막말·선정적인 말은 통째로 빼고, 말투만 남은 말은 그대로", async () => {
+    const { cleanQuote, toneOnly } = await import("./quotes");
+    for (const t of ["아 시발 ㅋㅋ 개웃기네", "존나 맛있다", "닥쳐 ㅋㅋ", "미친놈아", "꼴린다 ㅋㅋ", "19금 드립 ㄴㄴ", "섹시하다", "옷 벗고 자"]) expect(toneOnly(t), t).toBeNull();
+    for (const t of ["꼴린다 ㅋㅋ", "19금 드립 ㄴㄴ", "섹시하다"]) expect(cleanQuote(t), t).toBeNull(); // 화면 인용에서도 뺀다
+    for (const t of ["ㄹㅇ 개웃기네 ㅋㅋㅋㅋ", "아 배고프다잉", "야 이 바보야 ㅋㅋ", "오늘 날씨 좋다", "신발 벗어놓고 와", "javascript 어렵노"]) expect(toneOnly(t), t).toBe(t);
+  });
+
   it("예시 단톡방: 도윤이 혼잣말 장인 · 티격태격/맞장구는 실제 주고받기 · 혼자 대사엔 묻는 말·남의 이름 없음 · 모든 인용이 가드레일 통과", async () => {
     const { buildQuotes, cleanQuote, pairKey } = await import("./quotes");
     const parsed = parseKakao(sampleChatText());

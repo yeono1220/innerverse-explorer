@@ -38,6 +38,8 @@ const PII_NET: RegExp[] = [
 ];
 const PII_WORD = /계좌|카드\s?번호|비밀번호|비번|인증\s?번호|주민\s?번호|주소|우편번호|송금|입금|이체/;
 const SENSITIVE = /힘들|우울|외로|슬퍼|슬프|울었|울어|눈물|아파|아프|병원|수술|입원|진단|약\s?먹|장례|돌아가셨|헤어졌|헤어짐|이별|차였|싸웠|섹스|야동|성관계|임신|낙태|빚|대출|월급|연봉|해고|잘렸|퇴사|이혼/;
+/** 선정적인 말 — 실제 대사·말투 복제 모두에서 통째로 뺀다 */
+const SEXUAL = /섹시|섹드립|ㅅㅅ|야사|야한|19금|자위|딸치|딸딸이|꼴[려리림린]|떡치|발정|노출|(?:^|[^a-z])av(?:[^a-z]|$)|ㅗㅜㅑ|가슴\s?(?:크|커|만지)|엉덩이\s?만지|벗겨|옷\s?벗|알몸|모텔/i;
 const STRONG = /ㅅㅂ|ㅆㅂ|시발|씨발|씨바|씨빨|ㅂㅅ|ㅄ|병신|븅신|개새끼|개새|새끼|섀끼|ㄱㅅㄲ|지랄|ㅈㄹ|좆|존나|ㅈㄴ|졸라|🖕/g;
 const PLACEHOLDER = /^(?:사진|동영상|이모티콘|파일|삭제된 메시지|메시지가 삭제|보이스톡|페이스톡|음성메시지|샵검색|\(이모티콘\))/;
 /** 남에게 묻거나 부르는 말 — 혼자 하는 대사로는 어색 */
@@ -53,8 +55,17 @@ export function cleanQuote(text: string, maxLen = 40): string | null {
   if (/\d/.test(t) && PII_NUM.some((re) => re.test(t))) return null;
   if (/[@.:]/.test(t) && PII_NET.some((re) => re.test(t))) return null;
   if (PII_WORD.test(t)) return null;
-  if (SENSITIVE.test(t) || CRISIS_RE.test(t)) return null;
+  if (SENSITIVE.test(t) || SEXUAL.test(t) || CRISIS_RE.test(t)) return null;
   return t.replace(STRONG, "(삐-)");
+}
+
+/** 거친 막말 (말투 복제에서는 욕과 함께 통째로 뺀다 — 가벼운 '바보·멍청이' 장난은 둔다) */
+const HARSH = /닥쳐|꺼져|맞을래|죽을래|죽여|패버린|또라이|ㄸㄹㅇ|돌았냐|미친놈|미친년|(?:^|\s)ㅗ+(?:\s|$)/;
+
+/** 말투 복제용: 욕(가린 것 포함)·거친 막말이 없어야 통과. 말투(말끝·웃음·줄임말·이모지)만 따라 하게 한다 */
+export function toneOnly(text: string): string | null {
+  const c = cleanQuote(text);
+  return c && !c.includes("(삐-)") && !HARSH.test(c) ? c : null;
 }
 
 // ───────── 점수 재료 ─────────
