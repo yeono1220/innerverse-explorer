@@ -10,7 +10,9 @@ import { SpecimenGpuJanitor } from "@/specimen/SpecimenGpuJanitor";
 import { fromShared, sampleVillage, type BuiltVillage } from "./build";
 import type { PersonaBank } from "./personaPayload";
 import type { QuoteBank } from "./quotes";
-import { RELATION, SPECIES, fmt, maskName, relationWho, villageName } from "./copy";
+import { findResident } from "./analyze";
+import { useStoryStatus } from "./aiStatus";
+import { RELATION, SPECIES, fmt, relationWho, villageName } from "./copy";
 import { villageRadius } from "./layout";
 import { canonicalVillageUrl } from "./csp";
 import { chatToVillageOffThread } from "./offThread";
@@ -18,6 +20,7 @@ import type { ChatInput } from "./pipeline";
 import { sampleChatText } from "./sample";
 import { WrongPassword, fromWire, shareTokenFromHash, unpackShare } from "./share";
 import { AiPersona } from "./AiPersona";
+import { requestPersona } from "./personaRequest";
 import { AiStory } from "./AiStory";
 import { ResidentCardMaker } from "./ResidentCardMaker";
 import { SharePanel } from "./SharePanel";
@@ -117,7 +120,6 @@ function VillageMain() {
   const [lines, setLines] = useState<string[]>([]);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [mask, setMask] = useState(false);
   const [tab, setTab] = useState<Tab>("story");
   const [card, setCard] = useState(0);
   const [focus, setFocus] = useState<VillageFocus>(null);
@@ -131,6 +133,13 @@ function VillageMain() {
   const [fromSample, setFromSample] = useState(false);
   /** 말투 복제 결과 (동의 후 받은 AI 대사, 이 마을·이 화면에서만) */
   const [persona, setPersona] = useState<PersonaBank | null>(null);
+  /** 시작 화면: 내 이름(마을에서 나를 먼저 보여 줌) · 말투 복제 기본 켜짐 */
+  const [myName, setMyName] = useState("");
+  const [personaAuto, setPersonaAuto] = useState(true);
+  const [personaBusy, setPersonaBusy] = useState(false);
+  const [personaErr, setPersonaErr] = useState<string | null>(null);
+  const personaRun = useRef(0);
+  const aiStatus = useStoryStatus();
   const three = useRef<ThreeRefs | null>(null);
   const nonce = useRef(0);
   const onThree = useCallback((t: ThreeRefs) => {
@@ -139,22 +148,24 @@ function VillageMain() {
 
   const viewer = stage === "viewer";
   const shown: BuiltVillage | null = stage === "locked" ? null : stage === "result" || stage === "viewer" ? village : sample;
-  const names = useMemo(() => (shown ? (mask ? shown.realNames.map(maskName) : shown.realNames) : []), [shown, mask]);
+  const names = useMemo(() => (shown ? shown.realNames : []), [shown]);
   const cards = useMemo(() => (village ? storyCards(village.model, village.quotes?.loner ?? null) : []), [village]);
-  // 실제로 한 말: 이 기기에서 만든 마을만(만들 때 첫 화면·분석 화면에서 알린다), 이름 가리기를 켜면 숨긴다
-  const quotes = stage === "result" && village?.quotes && !mask ? village.quotes : null;
+  // 실제로 한 말: 이 기기에서 만든 마을만(만들 때 첫 화면·분석 화면에서 알린다)
+  const quotes = stage === "result" && village?.quotes ? village.quotes : null;
   const personaOn = quotes && persona ? persona : null;
 
   const openVillage = (v: BuiltVillage, next: Stage) => {
     setVillage(v);
     setPersona(null); // 다른 대화로 만든 마을엔 이전 마을의 말투를 쓰지 않는다
+    personaRun.current += 1; // 이전 마을에서 보낸 말투 복제 답은 버린다
+    setPersonaBusy(false);
+    setPersonaErr(null);
     setStage(next);
     setTab("story");
     setCard(0);
     setSheetOpen(true);
     setSelected(null);
     setFocus(null);
-    setMask(false);
   };
 
   // 받은 링크로 열었나? (#v=…) — 같은 탭에 링크를 붙여넣어 # 만 바뀌어도 다시 읽는다
@@ -203,6 +214,28 @@ function VillageMain() {
       }
       setFromSample(sampleRun);
       openVillage(built, "result");
+      if (!sampleRun) {
+        // 시작 화면에 적은 내 이름 → 내 생명체부터 보여 준다 (주민 칸에서 바로 '나는 ○○' 카드)
+        const me = findResident(built.realNames, myName);
+        if (me >= 0) {
+          const r = built.model.residents[me];
+          nonce.current += 1;
+          setTab("dex");
+          setSelected(me);
+          setFocus({ kind: "one", i: me, title: `${SPECIES[r.role].icon} 나는 ${SPECIES[r.role].name}`, sub: built.realNames[me], nonce: nonce.current });
+        }
+        // 말투 복제 (시작 화면에서 켜 둔 경우 — 기본 켜짐)
+        if (personaAuto && aiStatus?.configured && built.quotes) {
+          const runId = personaRun.current;
+          setPersonaBusy(true);
+          void requestPersona(built.model, built.quotes).then((res) => {
+            if (personaRun.current !== runId) return;
+            setPersonaBusy(false);
+            if ("bank" in res) setPersona(res.bank);
+            else setPersonaErr(res.err);
+          });
+        }
+      }
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "파일을 읽지 못했어요.");
       setStage("landing");
@@ -236,6 +269,8 @@ function VillageMain() {
     window.history.replaceState(null, "", "/village");
     setVillage(null);
     setPersona(null);
+    personaRun.current += 1;
+    setPersonaBusy(false);
     setFocus(null);
     setSelected(null);
     setLockToken(null);
@@ -313,7 +348,7 @@ function VillageMain() {
         }
       />
 
-      {(stage === "landing" || stage === "analyzing") && <Landing narrow={narrow} error={error} onFiles={onFiles} onSample={() => void run({ text: sampleChatText() }, true)} onPaste={() => setPaste(true)} onPrivacy={() => setPrivacy(true)} />}
+      {(stage === "landing" || stage === "analyzing") && <Landing narrow={narrow} error={error} name={myName} onName={setMyName} personaAvailable={!!aiStatus?.configured} personaOn={personaAuto} onPersona={setPersonaAuto} onFiles={onFiles} onSample={() => void run({ text: sampleChatText() }, true)} onPaste={() => setPaste(true)} onPrivacy={() => setPrivacy(true)} />}
       {stage === "analyzing" && <Analyzing lines={lines} step={step} />}
       {stage === "locked" && <LockScreen onOpen={unlock} busy={lockBusy} error={lockErr} />}
       {stage === "locked" && error && <div style={{ position: "absolute", top: 16, left: 16, right: 16, textAlign: "center", color: "#ffb3c7" }}>{error}</div>}
@@ -324,15 +359,12 @@ function VillageMain() {
           <div style={{ position: "absolute", zIndex: 30, top: 12, left: 12, right: 12, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap", pointerEvents: "none" }}>
             <div style={{ ...panel, padding: "10px 13px", pointerEvents: "auto", maxWidth: 380 }}>
               <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 2, color: C.purple }}>{viewer ? "친구가 보낸 마을 · 대화 원문 없음" : fromSample ? "예시 마을 · 가상의 대화" : "INNERVERSE · 관계 마을"}</div>
-              <div style={{ fontSize: narrow ? 16 : 19, fontWeight: 800, marginTop: 2 }}>{villageName(village.model, mask)}</div>
+              <div style={{ fontSize: narrow ? 16 : 19, fontWeight: 800, marginTop: 2 }}>{villageName(village.model, false)}</div>
               <div style={{ fontSize: 12, color: C.sub }}>
                 주민 {village.model.residents.length} · 대화 {fmt(village.model.stats.messages)} · {fmt(village.model.stats.days)}일
               </div>
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end", pointerEvents: "auto" }}>
-              <button style={btn(mask)} title={!viewer && village.quotes ? "이름과 실제 대사를 함께 가려요 (캡처할 때)" : undefined} onClick={() => setMask((m) => !m)}>
-                {mask ? "🙈 이름 가림" : "🙈 이름 가리기"}
-              </button>
               <button style={btn()} onClick={() => setPrivacy(true)} aria-label="개인정보·암호화 정책">
                 🔒
               </button>
@@ -381,14 +413,14 @@ function VillageMain() {
                   onShare={() => setTab("share")}
                   viewer={viewer}
                   onCta={restart}
-                  hideTitle={mask}
+                  hideTitle={false}
                   aloneCount={village.quotes?.aloneCount}
                 />
               )}
               {sheetOpen && tab === "story" && !viewer && <AiStory model={village.model} names={names} />}
-              {sheetOpen && tab === "story" && !viewer && village.quotes && <AiPersona model={village.model} quotes={village.quotes} names={names} bank={persona} onBank={setPersona} />}
+              {sheetOpen && tab === "story" && !viewer && village.quotes && <AiPersona model={village.model} quotes={village.quotes} names={names} bank={persona} onBank={setPersona} pending={personaBusy} autoErr={personaErr} />}
               {sheetOpen && tab === "rel" && <RelationsList model={village.model} names={names} onPick={pickRelation} />}
-              {sheetOpen && tab === "dex" && <ResidentsGrid model={village.model} names={names} selected={selected} onPick={pickResident} aloneCount={village.quotes?.aloneCount} loner={village.quotes?.loner ?? null} best={quotes?.best} cardSlot={selected !== null && <ResidentCardMaker model={village.model} index={selected} realNames={village.realNames} forceMask={mask || viewer} loner={village.quotes?.loner === selected} getShot={() => snapshot(three.current, 1.3)} />} />}
+              {sheetOpen && tab === "dex" && <ResidentsGrid model={village.model} names={names} selected={selected} onPick={pickResident} aloneCount={village.quotes?.aloneCount} loner={village.quotes?.loner ?? null} best={quotes?.best} cardSlot={selected !== null && <ResidentCardMaker model={village.model} index={selected} realNames={village.realNames} loner={village.quotes?.loner === selected} getShot={() => snapshot(three.current, 1.3)} />} />}
               {sheetOpen && tab === "share" && !viewer && <SharePanel model={village.model} positions={village.positions} realNames={village.realNames} getShot={() => snapshot(three.current)} />}
             </div>
           </div>

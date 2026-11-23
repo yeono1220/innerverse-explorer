@@ -6,11 +6,40 @@ import { qlineShort, type QLine } from "./quotes";
 import { C, FONT, btn, panel, type StoryCard } from "./ui";
 import { ACCESSORY_NAME, RELATION, SPECIES, VIBE, fmt, maskName, periodText, relationLine, relationWho, residentFacts, villageName } from "./copy";
 
-// ───────── 첫 화면 ─────────
-export function Landing({ narrow, onFiles, onSample, onPaste, onPrivacy, error }: { narrow: boolean; onFiles: (f: File[]) => void; onSample: () => void; onPaste: () => void; onPrivacy: () => void; error: string | null }) {
+// ───────── 첫 화면 (시작하기: 1. 이름 → 2. 톡 파일) ─────────
+interface LandingProps {
+  narrow: boolean;
+  onFiles: (f: File[]) => void;
+  onSample: () => void;
+  onPaste: () => void;
+  onPrivacy: () => void;
+  error: string | null;
+  /** 단톡방에서 쓰는 내 이름 — 마을이 생기면 내 생명체부터 보여 준다 */
+  name: string;
+  onName: (v: string) => void;
+  /** 말투 복제 통로가 있나 (개발 서버 + API 키). 없으면 체크 칸을 숨긴다 */
+  personaAvailable: boolean;
+  personaOn: boolean;
+  onPersona: (v: boolean) => void;
+}
+
+export function Landing({ narrow, onFiles, onSample, onPaste, onPrivacy, error, name, onName, personaAvailable, personaOn, onPersona }: LandingProps) {
   const input = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [guide, setGuide] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [nudge, setNudge] = useState(false);
+  const ready = name.trim().length > 0;
+  const pick = () => {
+    if (!ready) {
+      setNudge(true);
+      nameRef.current?.focus();
+      return;
+    }
+    input.current?.click();
+  };
+  const sending = personaAvailable && personaOn;
+  const step = (done: boolean): React.CSSProperties => ({ width: 22, height: 22, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, flex: "0 0 auto", background: done ? C.gold : C.purple, color: "#1a1533" });
   return (
     <div
       style={{ position: "absolute", zIndex: 30, inset: 0, display: "flex", alignItems: narrow ? "flex-end" : "center", justifyContent: "center", padding: 16, pointerEvents: "none" }}
@@ -22,48 +51,85 @@ export function Landing({ narrow, onFiles, onSample, onPaste, onPrivacy, error }
       onDrop={(e) => {
         e.preventDefault();
         setDrag(false);
-        if (e.dataTransfer.files.length) onFiles([...e.dataTransfer.files]);
+        if (!e.dataTransfer.files.length) return;
+        if (!ready) {
+          setNudge(true);
+          nameRef.current?.focus();
+          return;
+        }
+        onFiles([...e.dataTransfer.files]);
       }}
     >
-      <div style={{ ...panel, width: "100%", maxWidth: 460, padding: narrow ? 18 : 24, pointerEvents: "auto", borderColor: drag ? C.gold : C.line, maxHeight: "calc(100% - 24px)", overflowY: "auto" }}>
+      <div style={{ ...panel, width: "100%", maxWidth: 440, padding: narrow ? 18 : 24, pointerEvents: "auto", borderColor: drag ? C.gold : C.line, maxHeight: "calc(100% - 24px)", overflowY: "auto" }}>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, color: C.purple }}>INNERVERSE · 관계 마을</div>
         <h1 style={{ fontSize: narrow ? 24 : 28, lineHeight: 1.3, margin: "8px 0 6px", fontWeight: 800 }}>
           대화만 주면,
           <br />
           우리만의 마을이 생겨요
         </h1>
-        <p style={{ fontSize: 14, color: C.sub, lineHeight: 1.6, margin: 0 }}>단톡방을 올리면 누가 누구에게 답하는지 세어서, 친한 사이일수록 집을 가깝게 짓고 길을 내요. 한 사람 한 사람은 새로운 생명체가 돼요.</p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
-          <button style={{ ...btn(true), padding: "13px 16px", fontSize: 15.5 }} onClick={() => input.current?.click()}>
-            📂 카톡 대화 파일 올리기
+        <p style={{ fontSize: 13.5, color: C.sub, lineHeight: 1.6, margin: 0 }}>단톡방 친구들이 한 명씩 생명체가 되고, 친한 사이일수록 집이 가까워져요. 너는 무슨 생명체일까?</p>
+
+        <label htmlFor="village-my-name" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 18, fontSize: 14.5, fontWeight: 800 }}>
+          <span style={step(ready)}>{ready ? "✓" : "1"}</span>
+          이름을 입력하세요
+        </label>
+        <input
+          id="village-my-name"
+          ref={nameRef}
+          value={name}
+          maxLength={20}
+          autoComplete="off"
+          placeholder="단톡방에서 쓰는 내 이름 (예: 민지)"
+          onChange={(e) => {
+            onName(e.target.value);
+            setNudge(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") pick();
+          }}
+          style={{ width: "100%", boxSizing: "border-box", marginTop: 8, background: "#120f26", color: C.text, border: `1px solid ${nudge ? C.gold : C.line}`, borderRadius: 12, padding: "12px 13px", fontSize: 15, fontFamily: "inherit", outline: "none" }}
+        />
+        {nudge && <div style={{ fontSize: 12, color: C.gold, marginTop: 4 }}>이름을 먼저 적어 주세요. 마을에서 내 생명체를 먼저 보여 드려요.</div>}
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, fontSize: 14.5, fontWeight: 800, opacity: ready ? 1 : 0.55 }}>
+          <span style={step(false)}>2</span>
+          톡 파일을 주세요
+        </div>
+        <button style={{ ...btn(true), width: "100%", marginTop: 8, padding: "13px 16px", fontSize: 15.5, opacity: ready ? 1 : 0.55 }} onClick={pick}>
+          📂 카톡 대화 파일 올리기
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept=".txt,.csv,.zip,text/plain,text/csv,application/zip"
+          multiple
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const fs = e.target.files ? [...e.target.files] : [];
+            e.target.value = "";
+            if (fs.length) onFiles(fs);
+          }}
+        />
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          <button style={{ ...btn(), flex: 1 }} onClick={onSample}>
+            👀 예시 마을 보기
           </button>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button style={{ ...btn(), flex: 1 }} onClick={onSample}>
-              👀 예시 마을 보기
-            </button>
-            <button style={{ ...btn(), flex: 1 }} onClick={onPaste}>
-              📋 붙여넣기
-            </button>
-          </div>
-          <input
-            ref={input}
-            type="file"
-            accept=".txt,.csv,.zip,text/plain,text/csv,application/zip"
-            multiple
-            style={{ display: "none" }}
-            onChange={(e) => {
-              const fs = e.target.files ? [...e.target.files] : [];
-              e.target.value = "";
-              if (fs.length) onFiles(fs);
-            }}
-          />
+          <button style={{ ...btn(), flex: 1 }} onClick={onPaste}>
+            📋 붙여넣기
+          </button>
         </div>
+
+        {personaAvailable && (
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 12, fontSize: 13, lineHeight: 1.5, background: "#241c40", border: `1px solid ${C.line}`, borderRadius: 12, padding: "10px 12px", cursor: "pointer" }}>
+            <input type="checkbox" checked={personaOn} onChange={(e) => onPersona(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>
+              🤖 <b>말투 복제</b> — 주민이 그 사람 말투로 말해요. 마을이 생기면 짧은 실제 말 일부(이름은 ‘주민1’로 바꿈, 욕·선정적인 말·개인정보는 뺌)가 Claude API로 가요.
+            </span>
+          </label>
+        )}
         {error && <div style={{ marginTop: 12, fontSize: 13, lineHeight: 1.5, background: "#3a1d2e", border: "1px solid #7a3a5a", borderRadius: 12, padding: "9px 11px" }}>{error}</div>}
-        <div style={{ marginTop: 14, fontSize: 13, lineHeight: 1.5, background: "#241c40", border: `1px solid ${C.line}`, borderRadius: 12, padding: "10px 12px" }}>
-          💬 주민들은 단톡방에서 <b>실제로 한 말</b> 중 빵 터진 말·그 사람다운 말로 말해요. 이 화면에서만 보이고 공유 링크·카드엔 안 들어가요. 캡처할 땐 <b>🙈 이름 가리기</b>를 켜면 같이 숨겨져요.
-        </div>
         <button onClick={onPrivacy} style={{ marginTop: 8, width: "100%", textAlign: "left", background: "#1b2a24", border: "1px solid #2f5a48", color: "#bff0d8", borderRadius: 12, padding: "10px 12px", fontSize: 13, lineHeight: 1.5, cursor: "pointer", fontFamily: "inherit" }}>
-          🔒 <b>대화는 이 기기 밖으로 나가지 않아요.</b> 분석은 전부 브라우저 안에서 하고, 원문은 저장하지 않아요. <u>개인정보·암호화 정책</u>
+          🔒 {sending ? <b>분석은 이 기기 안에서 하고, 원문은 저장하지 않아요.</b> : <b>대화는 이 기기 밖으로 나가지 않아요.</b>} {sending ? "말투 복제를 끄면 아무것도 밖으로 나가지 않아요." : "분석은 전부 브라우저 안에서 하고, 원문은 저장하지 않아요."} <u>개인정보·암호화 정책</u>
         </button>
         <button onClick={() => setGuide((v) => !v)} style={{ marginTop: 10, background: "none", border: "none", color: C.sub, fontSize: 13, cursor: "pointer", padding: 0, fontFamily: "inherit" }}>
           {guide ? "▾" : "▸"} 카톡 대화 내보내는 법
@@ -342,7 +408,7 @@ export function PrivacySheet({ onClose }: { onClose: () => void }) {
   const items = useMemo(
     () => [
       ["무엇을 읽나요", "고른 카톡 대화 파일의 보낸 사람·시각·메시지 종류. 메시지 내용은 웃음(ㅋㅋ)·질문(?)·이름 부르기 같은 패턴을 세는 데만 쓰고, 문장 자체는 결과에 남기지 않아요."],
-      ["실제로 한 말을 보여 주나요", "이 기기에서 만든 마을에서는 주민이 그 사람이 실제로 했던 짧은 말로 말해요. 아무 말이나 가져오지 않고, 다들 빵 터진 말·매운 말·그 사람 입버릇·둘의 케미가 보이는 주고받기만 골라요. 전화번호·이메일·링크·계좌 같은 긴 숫자·주소가 든 말과 건강·이별·돈 같은 민감한 말은 빼고, 센 욕은 (삐-)로 가려요. 이 대사는 이 화면에서만 보이고 공유 링크·이미지 카드·AI 요청에는 절대 들어가지 않아요. 마을을 만들 때 첫 화면과 분석 화면에서 이 점을 알려 드려요. '이름 가리기'를 켜면 실제 대사도 같이 숨겨요(캡처할 때)."],
+      ["실제로 한 말을 보여 주나요", "이 기기에서 만든 마을에서는 주민이 그 사람이 실제로 했던 짧은 말로 말해요. 아무 말이나 가져오지 않고, 다들 빵 터진 말·매운 말·그 사람 입버릇·둘의 케미가 보이는 주고받기만 골라요. 전화번호·이메일·링크·계좌 같은 긴 숫자·주소가 든 말과 건강·이별·돈 같은 민감한 말은 빼고, 선정적인 말도 빼고, 센 욕은 (삐-)로 가려요. 이 대사는 이 화면에서만 보이고 공유 링크·이미지 카드에는 들어가지 않아요. 말투 복제를 켰을 때만 그중 일부가 Claude API로 가요."],
       ["어디서 처리하나요", "전부 지금 이 브라우저 안에서요. 대화 파일은 우리 서버나 다른 회사(AI 포함)로 전송되지 않아요. 분석 중 네트워크 요청이 없다는 걸 개발자 도구에서 직접 확인할 수 있어요."],
       ["얼마나 보관하나요", "보관하지 않아요. 원문 전체는 분석이 끝나면 메모리에서 버리고, 대사로 쓸 짧은 말 몇십 개만 화면을 열어 둔 동안 메모리에 둬요. 화면을 닫으면 모두 사라지고, 기기 저장소·쿠키에도 남기지 않아요."],
       ["공유하면 무엇이 담기나요", "주민 이름·방 이름·생명체 종류·관계 라벨·숫자 통계(메시지 수, 답장 시간 등)만요. 대화 원문·메시지 시각·전화번호는 담기지 않아요. 이미지 카드는 기본으로 이름을 가리고, 공개 링크는 이름이 보이는 게 기본이에요(가리기를 켜면 첫 글자만 남아요)."],

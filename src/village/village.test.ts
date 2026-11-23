@@ -542,6 +542,20 @@ describe("티격태격·맞장구 + 성격대로 행동", () => {
   });
 });
 
+describe("시작 화면: 내 이름 → 주민 찾기", () => {
+  it("똑같은 이름 먼저, 없으면 겹치는 이름이 하나일 때만", async () => {
+    const { findResident } = await import("./analyze");
+    const names = ["김민지", "도윤", "Kim Taeo", "서연이"];
+    expect(findResident(names, "김민지")).toBe(0);
+    expect(findResident(names, " 민지 ")).toBe(0);
+    expect(findResident(names, "도윤")).toBe(1);
+    expect(findResident(names, "taeo")).toBe(2);
+    expect(findResident(names, "하루")).toBe(-1);
+    expect(findResident(names, "")).toBe(-1);
+    expect(findResident(["김민지", "이민지"], "민지")).toBe(-1); // 둘 다 겹치면 고르지 않는다
+  });
+});
+
 describe("실제로 한 말 인용 (가드레일)", () => {
   it("개인정보·민감한 말·자리표시·명령어·여러 줄·긴 말은 통째로 빼고, 센 욕은 (삐-)로 가린다", async () => {
     const { cleanQuote } = await import("./quotes");

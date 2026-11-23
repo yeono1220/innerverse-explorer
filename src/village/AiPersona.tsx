@@ -6,12 +6,13 @@ import type { VillageModel } from "./analyze";
 import { REASON, useStoryStatus } from "./aiStatus";
 import { SPECIES, fmt } from "./copy";
 import { fillNames, storyCostKrw } from "./llmPayload";
-import { personaPayload, toPersonaBank, type PersonaBank, type PersonaReply } from "./personaPayload";
+import { personaPayload, type PersonaBank } from "./personaPayload";
+import { requestPersona } from "./personaRequest";
 import { pairKey, type QuoteBank } from "./quotes";
 import { C, btn } from "./ui";
 import { Modal } from "./VillagePanels";
 
-export function AiPersona({ model, quotes, names, bank, onBank }: { model: VillageModel; quotes: QuoteBank; names: string[]; bank: PersonaBank | null; onBank: (b: PersonaBank) => void }) {
+export function AiPersona({ model, quotes, names, bank, onBank, pending = false, autoErr = null }: { model: VillageModel; quotes: QuoteBank; names: string[]; bank: PersonaBank | null; onBank: (b: PersonaBank) => void; pending?: boolean; autoErr?: string | null }) {
   const status = useStoryStatus();
   const [open, setOpen] = useState<"consent" | "result" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,18 +26,12 @@ export function AiPersona({ model, quotes, names, bank, onBank }: { model: Villa
   const send = async () => {
     setBusy(true);
     setErr(null);
-    try {
-      const r = await fetch("/__village/persona", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user }) });
-      const j = (await r.json()) as { ok: boolean; reason?: string; detail?: string; reply?: PersonaReply; model?: string; usage?: { input: number; output: number } };
-      if (j.ok && j.reply && j.model && j.usage) {
-        onBank(toPersonaBank(j.reply, model, { model: j.model, usage: j.usage }));
-        setOpen("result");
-      } else setErr((REASON[j.reason ?? ""] ?? "API 오류") + (j.detail ? ` (${j.detail})` : ""));
-    } catch {
-      setErr("개발 서버에 닿지 않았어요.");
-    } finally {
-      setBusy(false);
-    }
+    const res = await requestPersona(model, quotes);
+    if ("bank" in res) {
+      onBank(res.bank);
+      setOpen("result");
+    } else setErr(res.err);
+    setBusy(false);
   };
 
   const cost = bank ? storyCostKrw(bank.model, bank.usage.input, bank.usage.output) : null;
@@ -44,9 +39,10 @@ export function AiPersona({ model, quotes, names, bank, onBank }: { model: Villa
 
   return (
     <>
-      <button style={{ ...btn(!!bank), width: "100%", marginTop: 8 }} onClick={() => setOpen(bank ? "result" : "consent")}>
-        🤖 {bank ? "말투 복제 결과 보기" : "말투 복제하기 — 주민이 그 사람 말투로 말해요"}
+      <button style={{ ...btn(!!bank), width: "100%", marginTop: 8, opacity: pending ? 0.7 : 1 }} disabled={pending} onClick={() => setOpen(bank ? "result" : "consent")}>
+        🤖 {bank ? "말투 복제 결과 보기" : pending ? "주민들이 말투를 익히는 중… (1분쯤)" : "말투 복제하기 — 주민이 그 사람 말투로 말해요"}
       </button>
+      {autoErr && !bank && !pending && <div style={{ fontSize: 12, color: "#ffb3c7", marginTop: 4 }}>말투 복제를 못 했어요: {autoErr}</div>}
       {open === "consent" && (
         <Modal title="🤖 말투 복제 — 보내기 전에 꼭 확인" onClose={() => setOpen(null)} wide>
           <div style={{ fontSize: 13, lineHeight: 1.65 }}>

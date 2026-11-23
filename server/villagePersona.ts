@@ -43,7 +43,7 @@ export async function generatePersona(opts: { apiKey: string; model: string; use
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      // 말투를 흉내 내려면 조금은 생각해야 한다 (Opus 5.5 기본값)
+      // 말투를 흉내 내려면 조금은 생각해야 한다 (Sonnet 5.5 기본은 high — 한 단계 낮춰 값을 아낀다)
       output_config: { effort: "medium" },
       system: PERSONA_SYSTEM,
       messages: [{ role: "user", content: opts.user }],

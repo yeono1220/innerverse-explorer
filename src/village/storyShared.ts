@@ -9,8 +9,8 @@ export const STORY_SYSTEM = `너는 단톡방 관계 마을의 이야기꾼이�
 - relations 는 입력 relations 와 같은 순서·같은 개수, residents 는 입력 residents 와 같은 순서·같은 개수로 써.
 JSON 하나만 출력해: {"intro": "마을 소개 2문장", "relations": ["관계 하나당 1문장"], "residents": ["주민 한 명당 1문장"]}`;
 
-/** 기본 모델 (VILLAGE_STORY_MODEL 로 바꿀 수 있다) */
-export const STORY_MODEL_DEFAULT = "claude-opus-5-5";
+/** 기본 모델 (VILLAGE_STORY_MODEL 로 바꿀 수 있다) — 2026-11-24 사용자 결정으로 Sonnet 5.5 (말투 흉내는 충분하고 Opus 의 절반 값) */
+export const STORY_MODEL_DEFAULT = "claude-sonnet-5-5";
 
 /** 1M 토큰당 달러 (claude-api 스킬 가격표, 2026-11-03 기준) — 화면에 대략적인 비용을 보여 주는 데만 쓴다 */
 export const STORY_PRICES: Record<string, { input: number; output: number }> = {

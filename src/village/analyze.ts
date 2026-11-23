@@ -121,6 +121,18 @@ const median = (xs: number[]) => {
 };
 const pct = (x: number, of: number) => (of > 0 ? Math.round((x / of) * 1000) / 10 : 0);
 
+/** 시작 화면에 적은 내 이름 → 주민 번호 (못 찾으면 -1). 똑같은 이름 먼저, 없으면 '김민지 ↔ 민지'처럼 겹치는 이름 */
+export function findResident(names: string[], typed: string): number {
+  const clean = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  const t = clean(typed);
+  if (!t) return -1;
+  const exact = names.findIndex((n) => clean(n) === t);
+  if (exact >= 0) return exact;
+  const mine = new Set([t, ...nameVariants(typed)]);
+  const hits = names.map((n, i) => ({ i, ok: nameVariants(n).some((v) => mine.has(v)) })).filter((h) => h.ok);
+  return hits.length === 1 ? hits[0].i : -1;
+}
+
 export function nameVariants(name: string): string[] {
   const clean = name.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
   const out = new Set<string>();

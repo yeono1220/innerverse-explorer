@@ -1,9 +1,9 @@
-// 공유: 이미지 카드(피드 4:5 · 스토리 9:16, 이름 가림 기본) / 공개 링크(이름 표시 기본, 가리기 선택) / 비밀 링크(이름 포함, 암호).
+// 공유: 이미지 카드(피드 4:5 · 스토리 9:16) / 공개 링크 / 비밀 링크(암호). 이름·방 이름은 그대로 담는다.
 // 무엇이 담기는지 먼저 보여 주고, 암호·링크는 어디에도 보내거나 저장하지 않는다.
 import { useEffect, useState } from "react";
 import type { VillageModel } from "./analyze";
 import { CARD_SIZE, renderShareCard, type CardFormat } from "./card";
-import { RELATION, SPECIES, VIBE, fmt, maskName, relationWho, villageName } from "./copy";
+import { RELATION, SPECIES, VIBE, fmt, relationWho, villageName } from "./copy";
 import type { P2 } from "./layout";
 import { makePassphrase, packPublic, packSecret, passStrength, shareUrl, toWire } from "./share";
 import { C, btn } from "./ui";
@@ -17,13 +17,11 @@ interface Props {
 
 export function SharePanel({ model, positions, realNames, getShot }: Props) {
   const [format, setFormat] = useState<CardFormat>("feed");
-  const [maskImg, setMaskImg] = useState(true);
   const [img, setImg] = useState<{ url: string; blob: Blob } | null>(null);
   const [busy, setBusy] = useState<"img" | "secret" | "public" | null>(null);
   const [pass, setPass] = useState(() => makePassphrase());
   const [secretUrl, setSecretUrl] = useState<string | null>(null);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
-  const [maskPub, setMaskPub] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -43,11 +41,11 @@ export function SharePanel({ model, positions, realNames, getShot }: Props) {
     setBusy("img");
     setErr(null);
     try {
-      const names = maskImg ? realNames.map(maskName) : realNames;
+      const names = realNames;
       const blob = await renderShareCard({
         format,
         shot,
-        title: villageName(model, maskImg),
+        title: villageName(model, false),
         subtitle: `주민 ${model.residents.length}명 · 대화 ${fmt(model.stats.messages)}개 · ${fmt(model.stats.days)}일`,
         vibeLine: `${VIBE[model.vibe].name} · ${VIBE[model.vibe].line}`,
         relations: model.relations.slice(0, 3).map((r) => ({ icon: RELATION[r.kind].icon, title: RELATION[r.kind].title, who: relationWho(r, names) })),
@@ -97,7 +95,7 @@ export function SharePanel({ model, positions, realNames, getShot }: Props) {
     setBusy("public");
     setErr(null);
     try {
-      const token = await packPublic(toWire(model, positions, maskPub ? realNames.map(maskName) : realNames, maskPub));
+      const token = await packPublic(toWire(model, positions, realNames, false));
       setPublicUrl(shareUrl(window.location.origin, token));
     } catch {
       setErr("링크를 만들지 못했어요.");
@@ -137,17 +135,6 @@ export function SharePanel({ model, positions, realNames, getShot }: Props) {
               {f === "feed" ? "피드 4:5" : "스토리 9:16"}
             </button>
           ))}
-          <label style={{ fontSize: 12.5, color: C.sub, display: "flex", alignItems: "center", gap: 4, marginLeft: 4 }}>
-            <input
-              type="checkbox"
-              checked={maskImg}
-              onChange={(e) => {
-                setMaskImg(e.target.checked);
-                setImg(null);
-              }}
-            />
-            이름 가리기
-          </label>
         </div>
         <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
           <button style={{ ...btn(true), flex: 1 }} disabled={busy === "img"} onClick={makeImage}>
@@ -164,20 +151,9 @@ export function SharePanel({ model, positions, realNames, getShot }: Props) {
 
       <div style={box}>
         <b style={{ fontSize: 13.5 }}>🔗 공개 링크 (암호 없이 바로 열림)</b>
-        <div style={{ fontSize: 12, color: C.sub, margin: "4px 0 6px", lineHeight: 1.5 }}>링크를 받은 사람은 누구나 열 수 있어요. 인스타처럼 아무나 보는 곳에 올릴 땐 이름 가리기를 켜 주세요.</div>
-        <label style={{ fontSize: 12.5, color: C.sub, display: "flex", alignItems: "center", gap: 4 }}>
-          <input
-            type="checkbox"
-            checked={maskPub}
-            onChange={(e) => {
-              setMaskPub(e.target.checked);
-              setPublicUrl(null);
-            }}
-          />
-          이름·방 이름 가리기
-        </label>
+        <div style={{ fontSize: 12, color: C.sub, margin: "4px 0 6px", lineHeight: 1.5 }}>링크를 받은 사람은 누구나 열 수 있어요. 주민 이름과 방 이름이 그대로 보여요.</div>
         <button style={{ ...btn(true), width: "100%", marginTop: 8 }} disabled={busy === "public"} onClick={makePublic}>
-          {busy === "public" ? "만드는 중…" : maskPub ? "이름 가린 공개 링크 만들기" : "공개 링크 만들기"}
+          {busy === "public" ? "만드는 중…" : "공개 링크 만들기"}
         </button>
         {publicUrl && (
           <div style={{ marginTop: 8 }}>
@@ -237,7 +213,7 @@ export function SharePanel({ model, positions, realNames, getShot }: Props) {
       {copied && <div style={{ fontSize: 12.5, color: "#9ff0c8", marginBottom: 6 }}>{copied}</div>}
       {err && <div style={{ fontSize: 12.5, color: "#ffb3c7", marginBottom: 6 }}>{err}</div>}
       <div style={{ fontSize: 11.5, color: C.sub, lineHeight: 1.55 }}>
-        링크·카드에 담기는 것: 주민 이름·방 이름(가리기를 켜면 첫 글자만), 생명체 종류, 관계 라벨, 숫자 통계(메시지 수·답장 시간 등). <b style={{ color: C.text }}>담기지 않는 것</b>: 대화 원문, 메시지 시각, 전화번호.
+        링크·카드에 담기는 것: 주민 이름·방 이름, 생명체 종류, 관계 라벨, 숫자 통계(메시지 수·답장 시간 등). <b style={{ color: C.text }}>담기지 않는 것</b>: 대화 원문, 메시지 시각, 전화번호.
       </div>
     </div>
   );
