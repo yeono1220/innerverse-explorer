@@ -24,6 +24,22 @@ export const SPECIES: Record<RoleId, SpeciesInfo> = {
   closer: { name: "마무리거북", icon: "🐢", tag: "대화를 포근히 닫는 거북", desc: "하루의 마지막 인사를 맡아요.", trait: "마무리" },
 };
 
+/** 주민 1명 카드의 한 줄: "이 방 ○○ 담당" */
+export const DUTY: Record<RoleId, string> = {
+  chatter: "수다",
+  laugher: "웃음",
+  starter: "첫마디",
+  nightowl: "새벽",
+  replier: "칼답",
+  asker: "질문",
+  sharer: "사진",
+  writer: "장문",
+  listener: "경청",
+  emoji: "이모지",
+  caller: "이름 불러 주기",
+  closer: "마무리",
+};
+
 export const ACCESSORY_NAME: Record<RoleId, string> = {
   chatter: "작은 말풍선",
   laugher: "반짝이",

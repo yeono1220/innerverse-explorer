@@ -1147,3 +1147,64 @@ describe("마을 사이트 진입점 (village.html)", () => {
     expect(go("/__village/story")).toBe("/__village/story"); // 개발 전용 AI 통로 그대로
   });
 });
+
+describe("주민 1명 카드 (스토리 9:16)", () => {
+  /** 캔버스 대신 글자만 받아 적는 가짜 ctx */
+  const fakeCtx = () => {
+    const texts: string[] = [];
+    const grad = { addColorStop: () => undefined };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get(t, k) {
+        if (k === "fillText") return (s: string) => texts.push(s);
+        if (k === "measureText") return (s: string) => ({ width: s.length * 20 });
+        if (k === "createLinearGradient" || k === "createRadialGradient") return () => grad;
+        if (k in t) return t[k as string];
+        return () => undefined;
+      },
+      set(t, k, v) {
+        t[k as string] = v;
+        return true;
+      },
+    });
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+  };
+  const shot = { width: 800, height: 600 } as unknown as HTMLCanvasElement;
+
+  it("나는 ○○ — 이 방 ○○ 담당 · 이름은 가린 대로 · 실제 대사는 한 줄도 안 들어간다", async () => {
+    const { buildVillage } = await import("./build");
+    const { residentCardInput, drawResidentCard } = await import("./residentCard");
+    const { DUTY, SPECIES } = await import("./copy");
+    const parsed = parseKakao(sampleChatText());
+    const v = buildVillage(parsed.messages, parsed.title);
+    const q = v.quotes!;
+    const lines = [...q.idle.flat().map((l) => l.text), ...q.best.flat().map((l) => l.text), ...q.alone.flat(2), ...Object.values(q.pairs).flatMap((xs) => xs.flatMap((x) => x.lines))].filter((l) => l.length >= 4);
+    expect(lines.length).toBeGreaterThan(10);
+    const masked = v.realNames.map(maskName);
+    for (let i = 0; i < v.model.residents.length; i++) {
+      const r = v.model.residents[i];
+      const input = residentCardInput(v.model, i, masked, { shot, portrait: i % 2 ? shot : null, hideTitle: true, host: "example.app", loner: q.loner === i });
+      expect(input.species).toBe(SPECIES[r.role].name);
+      expect(input.duty).toBe(`이 방 ${DUTY[r.role]} 담당`);
+      expect(input.who).toBe(`${masked[i]} · 우리 마을`);
+      expect(input.stats.length).toBeGreaterThanOrEqual(2);
+      const { ctx, texts } = fakeCtx();
+      drawResidentCard(ctx, input);
+      const drawn = texts.join("\n");
+      expect(drawn).toContain("나는");
+      expect(drawn).toContain(input.duty);
+      expect(drawn).toContain("example.app/village");
+      for (const name of v.realNames) if ([...name].length >= 2) expect(drawn.includes(name), name).toBe(false);
+      for (const l of lines) expect(drawn.includes(l), l).toBe(false);
+    }
+  });
+
+  it("이름을 그대로 넣기로 하면 이름·방 이름이 들어간다", async () => {
+    const { buildVillage } = await import("./build");
+    const { residentCardInput } = await import("./residentCard");
+    const parsed = parseKakao(sampleChatText());
+    const v = buildVillage(parsed.messages, parsed.title);
+    const input = residentCardInput(v.model, 0, v.realNames, { shot, hideTitle: false, host: "x", loner: false });
+    expect(input.who).toBe(`${v.realNames[0]} · ${v.model.title ? `${v.model.title} 마을` : "우리 마을"}`);
+    expect(input.badge).toBeNull();
+  });
+});

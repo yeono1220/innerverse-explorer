@@ -19,6 +19,7 @@ import { sampleChatText } from "./sample";
 import { WrongPassword, fromWire, shareTokenFromHash, unpackShare } from "./share";
 import { AiPersona } from "./AiPersona";
 import { AiStory } from "./AiStory";
+import { ResidentCardMaker } from "./ResidentCardMaker";
 import { SharePanel } from "./SharePanel";
 import { snapshot, type ThreeRefs } from "./snapshot";
 import { VillageWorld, type VillageFocus } from "./VillageWorld";
@@ -387,7 +388,7 @@ function VillageMain() {
               {sheetOpen && tab === "story" && !viewer && <AiStory model={village.model} names={names} />}
               {sheetOpen && tab === "story" && !viewer && village.quotes && <AiPersona model={village.model} quotes={village.quotes} names={names} bank={persona} onBank={setPersona} />}
               {sheetOpen && tab === "rel" && <RelationsList model={village.model} names={names} onPick={pickRelation} />}
-              {sheetOpen && tab === "dex" && <ResidentsGrid model={village.model} names={names} selected={selected} onPick={pickResident} aloneCount={village.quotes?.aloneCount} loner={village.quotes?.loner ?? null} best={quotes?.best} />}
+              {sheetOpen && tab === "dex" && <ResidentsGrid model={village.model} names={names} selected={selected} onPick={pickResident} aloneCount={village.quotes?.aloneCount} loner={village.quotes?.loner ?? null} best={quotes?.best} cardSlot={selected !== null && <ResidentCardMaker model={village.model} index={selected} realNames={village.realNames} forceMask={mask || viewer} loner={village.quotes?.loner === selected} getShot={() => snapshot(three.current, 1.3)} />} />}
               {sheetOpen && tab === "share" && !viewer && <SharePanel model={village.model} positions={village.positions} realNames={village.realNames} getShot={() => snapshot(three.current)} />}
             </div>
           </div>

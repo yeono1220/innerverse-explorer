@@ -239,7 +239,7 @@ export function RelationsList({ model, names, onPick }: { model: VillageModel; n
 }
 
 // ───────── 주민 도감 ─────────
-export function ResidentsGrid({ model, names, selected, onPick, aloneCount, loner, best }: { model: VillageModel; names: string[]; selected: number | null; onPick: (i: number) => void; aloneCount?: number[]; loner?: number | null; best?: QLine[][] | null }) {
+export function ResidentsGrid({ model, names, selected, onPick, aloneCount, loner, best, cardSlot }: { model: VillageModel; names: string[]; selected: number | null; onPick: (i: number) => void; aloneCount?: number[]; loner?: number | null; best?: QLine[][] | null; cardSlot?: React.ReactNode }) {
   const sel = selected !== null ? model.residents[selected] : null;
   return (
     <div>
@@ -281,6 +281,7 @@ export function ResidentsGrid({ model, names, selected, onPick, aloneCount, lone
               ))}
             </div>
           )}
+          {cardSlot}
         </div>
       )}
     </div>
