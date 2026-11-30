@@ -13,7 +13,7 @@ main 에 푸시하면 Vercel 프로덕션 자동 배포 — 이 브랜치의 일
 - 전용 페이지 village.html: 일기 앱 번들 없음(압축 355KB), 마을 링크 미리보기(public/og-village.jpg), 시스템 글꼴
 - 분석은 Web Worker(21만 개 방도 화면 안 멈춤). 실제 대사는 화면에서만, 만들 때 공지(켬/끔 버튼 없음)
 - CSP: 외부 주소 0, 분석 워커 파일은 default-src 'none'. 공유: 이미지 카드·공개 링크·비밀 링크(AES-GCM)
-- ✨ AI 마을 이야기·🤖 말투 복제는 개발 서버 전용(.env.local 의 ANTHROPIC_API_KEY). 배포판에선 버튼이 숨는다
+- ✨ AI 마을 이야기·🤖 말투 복제: 같은 주소 /__village/* 를 개발 서버(.env.local)와 배포판(Vercel 서버 함수 api/village-*.ts, 환경 변수 ANTHROPIC_API_KEY)이 받는다(2026-11-30). 키가 없으면 버튼·체크 칸이 숨는다. 처리 코드 server/villageApi.ts
 
 꼭 지킬 것:
 1) 실제 카톡 파일 원문을 읽지 않는다 — 검사는 숫자·마스킹된 모양만 출력, 임시 사본 남기지 않기
@@ -26,7 +26,8 @@ main 에 푸시하면 Vercel 프로덕션 자동 배포 — 이 브랜치의 일
 - npx vitest run(151개) · eslint 는 바꾼 파일만 · npx tsc -p tsconfig.app.json --noEmit(기존 오류 5개: AddFriend·FriendPlanet) · npx tsc -p tsconfig.node.json --noEmit
 
 다음 할 일:
-- 사용자가 정할 것: 배포 경로(main 에 합치기 vs 마을만 별도 Vercel 프로젝트+짧은 도메인), 🤖 말투 복제 실제 호출(사용자가 누름), 정책 빈칸(보호책임자·연락처·시행일)·법률 검토
+- 사용자가 정할 것: 배포 경로(main 에 합치기 vs 마을만 별도 Vercel 프로젝트+짧은 도메인), 🤖 말투 복제 실제 호출(사용자가 누름), 정책 빈칸(보호책임자·연락처·시행일)·법률 검토(말투 복제 체크 칸 기본 켜짐 포함)
+- 배포판 AI 켜기(사용자): Vercel 대시보드 → Settings → Environment Variables 에 ANTHROPIC_API_KEY(Production·Preview) → 다시 배포 → GET /__village/story 가 configured:true 인지, 시작 화면에 체크 칸이 보이는지 확인. 키는 채팅에 붙이지 않는다
 - 배포 뒤: curl -sI 로 /village·/village/·워커 파일의 CSP 확인, 카카오 og 캐시 지우기(developers.kakao.com/tool/clear/og 에서 /village·/village/ 둘 다), 폰 카톡·인스타 인앱 브라우저에서 파일 올리기 확인
 - Claude 가 바로 시작할 수 있는 것: 주민 1명 카드(9:16 "나는 깔깔버섯 — 이 방 웃음 담당"), 연말 결산("2026 우리 단톡방 결산"), 릴스용 15초 영상
 

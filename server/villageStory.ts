@@ -2,7 +2,7 @@
 // API 키는 브라우저로 가지 않는다: .env.local 의 ANTHROPIC_API_KEY 를 이 서버만 읽는다.
 // 보내는 것은 validateStoryRequest 를 통과한 숫자 통계뿐(이름은 '주민N', 대화 원문 없음).
 // 공식 SDK(@anthropic-ai/sdk)는 요청이 왔을 때만 불러온다 → 설치 전에도 앱·빌드는 그대로 돈다.
-import { STORY_SYSTEM, parseStory, type VillageStory } from "../src/village/storyShared";
+import { STORY_SYSTEM, parseStory, type VillageStory } from "../src/village/storyShared.js";
 
 export type StoryResult =
   | { ok: true; story: VillageStory; model: string; usage: { input: number; output: number } }

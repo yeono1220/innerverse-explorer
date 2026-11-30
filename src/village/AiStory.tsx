@@ -1,4 +1,4 @@
-// 'AI 마을 이야기' — 개발 서버에 Claude API 키가 연결돼 있을 때만 버튼이 보인다(프로덕션엔 통로가 없어 안 보임).
+// 'AI 마을 이야기' — Claude 통로(개발 서버 또는 Vercel 서버 함수)에 API 키가 연결돼 있을 때만 버튼이 보인다. 키가 없으면 배포판에서는 조용히 숨고, 개발 서버에서만 '연결 전' 안내를 보인다.
 // 보내기 전에 무엇을·누구에게 보내는지 그대로 보여 주고 동의를 받는다. 받은 이야기는 이 화면에만 두고 저장하지 않는다.
 import { useMemo, useState } from "react";
 import { REASON, useStoryStatus } from "./aiStatus";
@@ -25,6 +25,7 @@ export function AiStory({ model, names }: { model: VillageModel; names: string[]
 
   if (!status) return null;
   if (!status.configured) {
+    if (!import.meta.env.DEV) return null; // 배포판: 키가 없으면 지금처럼 조용히 숨긴다
     return (
       <div style={{ fontSize: 11.5, color: C.sub, marginTop: 8, lineHeight: 1.5 }}>
         ✨ AI 마을 이야기: 연결 전 — {!status.sdk ? "SDK 설치 필요(npm install -D @anthropic-ai/sdk)" : ""}
@@ -45,7 +46,7 @@ export function AiStory({ model, names }: { model: VillageModel; names: string[]
         setOpen("result");
       } else setErr(REASON[j.reason ?? ""] ?? `API 오류${j.detail ? `: ${j.detail}` : ""}`);
     } catch {
-      setErr("개발 서버에 닿지 않았어요.");
+      setErr("서버에 닿지 않았어요.");
     } finally {
       setBusy(false);
     }

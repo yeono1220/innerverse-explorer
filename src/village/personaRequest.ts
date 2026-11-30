@@ -1,4 +1,4 @@
-// 말투 복제 요청 한 번 — 동의 창(AiPersona)과 시작 화면 자동 실행(VillagePage)이 같이 쓴다. 개발 서버 통로(/__village/persona)로만 간다.
+// 말투 복제 요청 한 번 — 동의 창(AiPersona)과 시작 화면 자동 실행(VillagePage)이 같이 쓴다. 같은 도메인의 통로(/__village/persona: 개발 서버 또는 Vercel 서버 함수)로만 간다.
 import type { VillageModel } from "./analyze";
 import { REASON } from "./aiStatus";
 import { personaPayload, toPersonaBank, type PersonaBank, type PersonaReply } from "./personaPayload";
@@ -12,6 +12,6 @@ export async function requestPersona(model: VillageModel, quotes: QuoteBank): Pr
     if (j.ok && j.reply && j.model && j.usage) return { bank: toPersonaBank(j.reply, model, { model: j.model, usage: j.usage }) };
     return { err: (REASON[j.reason ?? ""] ?? "API 오류") + (j.detail ? ` (${j.detail})` : "") };
   } catch {
-    return { err: "개발 서버에 닿지 않았어요." };
+    return { err: "서버에 닿지 않았어요." };
   }
 }

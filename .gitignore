@@ -48,3 +48,6 @@ GUIDE_MARKDOWN/
 
 # vllm 모델 성능 비교 파일
 momo_metrics.py
+
+# Vercel CLI (vercel link / vercel build 산출물)
+.vercel

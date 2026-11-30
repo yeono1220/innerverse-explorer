@@ -2,8 +2,8 @@
 // API 키는 브라우저로 가지 않는다: .env.local 의 ANTHROPIC_API_KEY 를 이 서버만 읽는다.
 // 보내는 것은 validatePersonaRequest 를 통과한 모양뿐(주민마다 가드레일 통과한 짧은 말 ≤20개·말투 카드, 이름은 '주민N').
 // SDK 불러오기·호출 모양은 villageStory.ts 와 같다 (한 번 실제로 돌려 본 모양).
-import { PERSONA_SYSTEM, parsePersona, type PersonaReply } from "../src/village/personaShared";
-import { sdkInstalled } from "./villageStory";
+import { PERSONA_SYSTEM, parsePersona, type PersonaReply } from "../src/village/personaShared.js";
+import { sdkInstalled } from "./villageStory.js";
 
 export type PersonaResult =
   | { ok: true; reply: PersonaReply; model: string; usage: { input: number; output: number } }
