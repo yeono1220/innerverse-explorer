@@ -267,8 +267,9 @@ export function shareTokenFromHash(hash: string): { kind: "public" | "secret"; t
   return { kind: m[2] === "s1" ? "secret" : "public", token: m[1] };
 }
 
+/** 공유 링크. ?s=share 는 "공유로 들어온 방문" 을 세기 위한 표시(내용 없음) — 마을 데이터는 # 뒤에만 */
 export function shareUrl(origin: string, token: string): string {
-  return `${origin}/village#v=${token}`;
+  return `${origin}/village?s=share#v=${token}`;
 }
 
 /** 자동 암호: 낱말 4개 + 숫자 2자리 (crypto 난수) — 예: 수박-고래-달빛-연필-37 */

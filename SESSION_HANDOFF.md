@@ -27,7 +27,8 @@ main 에 푸시하면 Vercel 프로덕션 자동 배포 — 이 브랜치의 일
 
 다음 할 일:
 - 사용자가 정할 것: 배포 경로(main 에 합치기 vs 마을만 별도 Vercel 프로젝트+짧은 도메인), 🤖 말투 복제 실제 호출(사용자가 누름), 정책 빈칸(보호책임자·연락처·시행일)·법률 검토(말투 복제 체크 칸 기본 켜짐 포함)
-- 배포판 AI 켜기(사용자): Vercel 대시보드 → Settings → Environment Variables 에 ANTHROPIC_API_KEY(Production·Preview) → 다시 배포 → GET /__village/story 가 configured:true 인지, 시작 화면에 체크 칸이 보이는지 확인. 키는 채팅에 붙이지 않는다
+- ~~배포판 AI 켜기~~ → 2026-12-02 끝남(ANTHROPIC_API_KEY 는 Production 만, 프로덕션 configured:true·체크 칸 확인). 변수를 바꾸면 Redeploy 필요(2단계 인증은 사용자가 입력). 키는 채팅에 붙이지 않는다
+- 방문 집계(사용자): Vercel 대시보드 → 프로젝트 → Analytics → Enable. 코드는 2026-12-05 에 넣음(analytics.ts). 켜기 전엔 /_vercel/insights/script.js 가 404 라 콘솔 오류 한 줄만 나고 아무 일도 없다
 - 배포 뒤: curl -sI 로 /village·/village/·워커 파일의 CSP 확인, 카카오 og 캐시 지우기(developers.kakao.com/tool/clear/og 에서 /village·/village/ 둘 다), 폰 카톡·인스타 인앱 브라우저에서 파일 올리기 확인
 - Claude 가 바로 시작할 수 있는 것: 주민 1명 카드(9:16 "나는 깔깔버섯 — 이 방 웃음 담당"), 연말 결산("2026 우리 단톡방 결산"), 릴스용 15초 영상
 
@@ -232,7 +233,7 @@ main 에 푸시하면 Vercel 프로덕션 자동 배포 — 이 브랜치의 일
   5. **정책 빈칸**(개인정보 보호책임자·연락처·시행일)과 만 14세 안내. 서버로 모으는 정보가 없어 가볍다.
   6. **실기기 확인**: 아이폰 사파리·카톡/인스타 인앱 브라우저에서 파일 고르기·3D·워커가 되는지. 내보내기 안내(지금은 글 3줄)를 그림이 든 단계 안내로 바꾼다.
 - **있으면 좋음**
-  - 집계: Vercel Web Analytics(쿠키 없음, 같은 출처라 CSP 통과)로 방문 수를 본다. 공유 링크에 `?s=share` 같은 표시를 단다(내용 없음).
+  - ~~집계~~ → 2026-12-05 넣음: `src/village/analytics.ts`(배포판에서만 `inject`, `beforeSend` 로 `#` 뒤 제거·`?s` 만 남김), 공유 링크 `?s=share`. **대시보드에서 Analytics 를 켜야 집계된다**(프로젝트 → Analytics → Enable). 정책 문서 §5·앱 FAQ "방문 수를 세나요" 갱신.
   - AI 기능은 프로덕션에서 자동으로 숨는다(`useStoryStatus` 가 JSON 을 못 받으면 null). 출시는 AI 없이(A안).
 - **바이럴 장치 제안**
   - (1) 주민 1명 카드(9:16, "나는 깔깔버섯 — 이 방 웃음 담당"): 방 사람마다 자기 걸 올린다 → 다른 방으로 퍼진다.

@@ -3,6 +3,8 @@
 // /village 주소는 vercel.json rewrites(배포)와 vite.config.ts villageSite(개발·미리보기)가 이 페이지로 잇는다.
 import { createRoot } from "react-dom/client";
 import VillagePage from "./VillagePage";
+import { startAnalytics } from "./analytics";
 import "./village.css";
 
+startAnalytics(); // 배포판에서만: 익명 방문 수 (analytics.ts)
 createRoot(document.getElementById("root")!).render(<VillagePage />);

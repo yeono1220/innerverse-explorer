@@ -3,12 +3,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { REL_KINDS, ROLE_IDS, analyzeChat, nameVariants } from "./analyze";
+import { analyticsUrl, scrubEvent } from "./analytics";
 import { RELATION, jo, maskName, relationLine } from "./copy";
 import { buildVillageGround } from "./ground";
 import { HOUSE_GAP, choosePaths, villageLayout, villageRadius } from "./layout";
 import { decodeChatBytes, parseCsv, parseKakao, unzipTexts, type ChatMsg } from "./parse";
 import { sampleChatText } from "./sample";
-import { WrongPassword, fromWire, makePassphrase, packPublic, packSecret, passStrength, shareTokenFromHash, toWire, unpackShare } from "./share";
+import { WrongPassword, fromWire, makePassphrase, packPublic, packSecret, passStrength, shareTokenFromHash, shareUrl, toWire, unpackShare } from "./share";
 import { HOUSE_OF, buildCreature, buildHouse } from "./species";
 import { WORDS } from "./words";
 import * as THREE from "three";
@@ -1133,7 +1134,7 @@ describe("마을 사이트 진입점 (village.html)", () => {
     expect(files.length).toBeGreaterThan(20);
     expect(files).toContain("village/village.worker.ts"); // 워커 URL 까지 따라갔나
     for (const f of files) expect(f, f).not.toMatch(/^(store|services|app|integrations|pages|components)\/|^lib\/supabase|^App\.tsx/);
-    expect([...packages].sort()).toEqual(["@react-three/drei", "@react-three/fiber", "react", "react-dom", "three"]);
+    expect([...packages].sort()).toEqual(["@react-three/drei", "@react-three/fiber", "@vercel/analytics", "react", "react-dom", "three"]); // @vercel/analytics: 익명 방문 수(analytics.ts), 같은 출처
   });
 
   it("/village · /village/ 는 village.html 로 연다 (Vercel 은 일기 앱 규칙보다 먼저, 개발 서버도 같은 규칙), 빌드 입력에 들어간다", async () => {
@@ -1227,5 +1228,30 @@ describe("주민 1명 카드 (스토리 9:16)", () => {
     const input = residentCardInput(v.model, 0, v.realNames, { shot, hideTitle: false, host: "x", loner: false });
     expect(input.who).toBe(`${v.realNames[0]} · ${v.model.title ? `${v.model.title} 마을` : "우리 마을"}`);
     expect(input.badge).toBeNull();
+  });
+});
+
+describe("방문 집계 (Vercel Web Analytics) — 익명 방문 수만, 마을 데이터·대화 내용은 안 간다", () => {
+  const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
+  it("보내는 주소에서 # 뒤(마을 데이터)를 떼고 ? 뒤는 유입 표시 s 만 남긴다", () => {
+    expect(analyticsUrl("https://x.app/village?s=share#v=p1.abc")).toBe("https://x.app/village?s=share");
+    expect(analyticsUrl("https://x.app/village#v=s1.a.b.c")).toBe("https://x.app/village");
+    expect(analyticsUrl("https://x.app/village/?name=민지&s=ig&v=p1.x")).toBe("https://x.app/village/?s=ig");
+    expect(analyticsUrl("not a url#v=1?x=2")).toBe("not a url");
+    expect(scrubEvent({ type: "pageview", url: "https://x.app/village#v=p1.abc" })).toEqual({ type: "pageview", url: "https://x.app/village" });
+  });
+  it("공유 링크는 ?s=share 표시를 달고 마을 데이터는 # 뒤에만 둔다 — 받는 쪽 토큰 읽기는 그대로", () => {
+    const url = shareUrl("https://x.app", "p1.abc");
+    expect(url).toBe("https://x.app/village?s=share#v=p1.abc");
+    expect(shareTokenFromHash(new URL(url).hash)?.token).toBe("p1.abc");
+  });
+  it("진입점은 배포판에서만 켜고(개발 모드 디버그 스크립트는 외부 주소), 스크립트·전송 주소는 같은 출처라 CSP 를 안 고친다", () => {
+    expect(read("./main.tsx")).toContain("startAnalytics()");
+    const src = read("./analytics.ts");
+    expect(src).toContain("import.meta.env.PROD");
+    expect(src).toContain("beforeSend: scrubEvent");
+    expect(src).not.toMatch(/https?:\/\//);
+    const pkg = JSON.parse(read("../../package.json")) as { dependencies: Record<string, string> };
+    expect(pkg.dependencies["@vercel/analytics"]).toBeTruthy();
   });
 });
